@@ -14,11 +14,22 @@ It ships as the extension `exp_code`, with its browser libraries in `exponential
 |---|---|
 | `visual/code` | The workbench |
 | `visual/code/<path>` | The workbench with that file open (path relative to the installation) |
+| `visual/code/<path>/(line)/<n>` | The file open at line `n` (also `visual/templateedit/<path>/(line)/<n>`) |
+| `visual/code/(node)/<id>/(siteaccess)/<name>` | The template that renders the node's full view on that siteaccess |
 | `visual/templatelist` | The workbench with the Overrides view |
 | `visual/templateedit/<path>` | The workbench with that file open (the old address keeps working) |
 | `visual/templateview/<template>` | The classic override page of one template (rule editing; replaced by the override wizard in a later release) |
 | `visual/templatecreate/...` | The classic "new override" page (later: the override wizard) |
 | `visual/toolbar*`, `visual/menuconfig` | Unchanged kernel pages |
+
+### Entry points elsewhere in the administration
+
+- **The node tab "Templates"** (content structure, `admininterface.ini [AdditionalTab_code]`): one link per related
+  siteaccess to the template that renders the node; shown only to users with `visual/read`.
+- **The debug output's template list**: "Edit template" opens the file in the workbench (`visual/templateedit`).
+- **Logs** (command palette, "Logs"): the newest lines of `var/log/error.log` and `warning.log` that name a file of
+  the installation and a line (template errors `@ file.tpl:12`, PHP `in file.php on line 40`); a click opens the
+  file at that line. Files outside the installation and under `var/` are left out.
 
 The extension's `visual` module stands in for the kernel's: extension module repositories are searched before the
 kernel's, and every kernel view of `visual` still runs unchanged through `kernel_view.php`.
@@ -96,7 +107,12 @@ and answer; a WebSocket transport through Velocity is planned).
   warning.
 - **Translation files (`.ts`)**: well-formed XML, valid against `schemas/translation/ts.rng`; a translation that
   drops a placeholder of its source (`%name`) is a warning.
-- **PHP**: `php -l` while typing; **JSON**: a syntax check; **Twig**: the kernel's Twig check.
+- **PHP**: `php -l` while typing; with Phpactor installed (`./console exp:code:install phpactor --apply`, MIT,
+  pinned and checksummed) also completion, hover and go to definition. Each question is one short conversation
+  with Phpactor's language server over its standard input and output (about half a second on a warm host, at most
+  20 seconds); no process stays running between questions. The editor's text is what Phpactor reads, nothing is
+  written; a definition outside the installation or outside the user's scope is not opened.
+- **JSON**: a syntax check; **Twig**: the kernel's Twig check.
 - **Admin styling rules, live**: in a template of an admin design a `<style>` block or `style=""`, in a module
   stylesheet a colour, radius or custom property of its own, is a warning.
 - **Runtime errors**: template errors the logs hold for the open file (`var/log/error.log`, `warning.log`) show in
@@ -285,6 +301,8 @@ the forge whose host its remote `origin` names.
 
 - **Pull requests**: the open ones; one opens with its branch, description, the files changed (each with its diff)
   and the comments and review comments; a comment can be added.
+- **Reviews**: "Approve", "Request changes" and "Comment" on an open pull request submit a review with the text of
+  the comment field (GitHub and Gitea reviews; on GitLab "Approve" is an approval and the others a note).
 - **Issues**: the open ones, opened on the forge.
 - **Propose**: a published changeset becomes a pull request: a branch at the changeset's commit is pushed to
   `PushRemote` and a pull (merge) request opened against `BaseBranch`. Pushing is off by default
@@ -296,7 +314,7 @@ For administrators who want the full editor of Visual Studio Code's open-source 
 
 ```
 ./console exp:code:install code-server --apply      pinned 4.145.0, SHA-256 checked, into var/lib/code-server
-./console exp:code:install phpactor --apply         pinned 2026.10.07.0 (the PHP language server of a later step)
+./console exp:code:install phpactor --apply         pinned 2026.10.07.0 (the PHP language features of the workbench)
 runuser -u <site user> -- ./console exp:code:server  code-server on 127.0.0.1, behind its single sign-on proxy
 ```
 
@@ -325,7 +343,7 @@ as the terminal: it runs as the web site's user, never root.
 | `visual/publish` | Publishing | Scope |
 | `visual/git` | Choosing the commit message and author | |
 | `visual/secrets` | Opening secret files and revealing secret values | |
-| `visual/shell` | The terminal (a later release) | |
+| `visual/shell` | The terminal and code-server, when `[ShellSettings] Shell=enabled` | |
 
 Administrators (`*/*`) have everything. The **Designer** role (`./console exp:addcodepolicies --apply`) has read,
 edit and publish limited to design files: templates, override templates, stylesheets, scripts, images and fonts of
@@ -355,11 +373,47 @@ stored per user when saved with Ctrl+S. Comments and trailing commas are allowed
 | `editor.wordWrap` | `on`, `off` |
 | `editor.minimap.enabled` | true/false |
 | `files.autoSaveDraft` | `afterDelay`, `off` |
+| `workbench.editor` | `auto` (CodeMirror 6 on touch screens narrower than 1100 px, else Monaco), `monaco`, `codemirror` |
+| `workbench.contrast` | `""` or `aaa` (the high-contrast mode, see Accessibility) |
 
 Default keys: Ctrl+Shift+P or F1 command palette, Ctrl+P go to file, Ctrl+S save draft, Ctrl+Alt+P publish,
 Ctrl+W close, Ctrl+B side bar, Ctrl+J panel, Ctrl+K Z focus mode, Ctrl+Alt+G go to the template of a page,
 Ctrl+Shift+E explorer, Ctrl+Alt+O outline, Shift+Alt+F format, Ctrl+Alt+N new override, F12 go to definition. In `keybindings.json`, `{ "key": "ctrl+alt+s", "command": "code.publish" }` adds a key and
 `{ "key": "ctrl+w", "command": "-workbench.closeEditor" }` removes one.
+
+## The AI assistant
+
+An optional side bar view that asks Exponential Intelligence (the extension `expai`) about code. It is **off**
+unless `code.ini [AiSettings] Ai=enabled` and `expai` is active and switched on; then a sparkle button appears in the
+activity bar.
+
+- Nothing is sent when the view opens. A question is sent only on "Ask".
+- The selection or the open file goes with it only when its box is ticked. What is sent is what the editor holds,
+  with secret values masked again on the server; files listed as secret files are never sent (403).
+- The answer is shown; "Insert" puts its first code block (or the whole answer) at the cursor, only on request.
+- Every question is recorded to the audit (`system.code.ai.ask`, with the size of what was sent, not its text).
+  Which provider answers, and where it runs, is `expai`'s configuration.
+
+## Touch screens
+
+On phones and tablets (a coarse pointer and a window narrower than 1100 px), or with
+`"workbench.editor": "codemirror"`, the editor is CodeMirror 6 instead of Monaco: native text selection, the
+on-screen keyboard and pinch zoom work, highlighting covers templates (as HTML), CSS, JavaScript, PHP, JSON and XML.
+Drafts, publishing, the explorer, search and source control are the same; the language services of Monaco
+(completion, hover, go to definition) are not available there.
+
+## Extending the workbench
+
+Other extensions add commands (with keys), languages, snippets, side bar panels and file actions through their own
+`code.ini` and a script that calls `window.ExpCode.register()`; see [extending.md](extending.md).
+
+## Performance
+
+Budgets, checked by the browser test of the release on the sandbox (median of five): the workbench interactive
+within **1.5 s** of navigation with a warm cache, a file open (request to the first frame drawn with the file)
+within **200 ms**. Measured 2026-11-29 on the shared test host under load: 941 ms and 176 ms. A file's override rules
+are fetched only when the Overrides view shows them, and the editor lays itself out only when its size changes.
+The figures are in `window.ExpCodePerf` (`interactive`, `opens`, `server`) of every workbench page.
 
 ## Console
 
@@ -374,9 +428,13 @@ Ctrl+Shift+E explorer, Ctrl+Alt+O outline, Shift+Alt+F format, Ctrl+Alt+N new ov
 
 The workbench is checked with axe-core (WCAG 2.2 A and AA) in light and dark mode at 1440 px and at 960 px with 200 %
 zoom. Everything is reachable by keyboard; the explorer is a tree with arrow keys, dialogs keep the focus and close
-with Esc, status messages are announced through a live region.
+with Esc, status messages are announced through a live region. "High contrast (AAA)" in the command palette (or
+`"workbench.contrast": "aaa"`) raises the workbench to the contrast of WCAG level AAA and switches Monaco to its
+high-contrast theme. The full statement, with what is and is not met, is [accessibility.md](accessibility.md).
 
 ## Third-party software
 
-Monaco Editor (MIT) and codicons (CC-BY-4.0 icons, MIT code), pinned and checksummed in
-`exponential_editor_assets` (`build/fetch.sh`, `MANIFEST.sha256`, `THIRD_PARTY_LICENSES.txt`).
+Monaco Editor (MIT), codicons (CC-BY-4.0 icons, MIT code), xterm.js and its fit add-on (MIT), Yjs, y-websocket and
+y-monaco (MIT) and CodeMirror 6 (MIT), pinned and checksummed in `exponential_editor_assets` (`build/fetch.sh`,
+`MANIFEST.sha256`, `THIRD_PARTY_LICENSES.txt`). Installed on request only: Phpactor (MIT) and code-server (MIT), pinned
+with SHA-256 sums in `expCodeInstaller`.

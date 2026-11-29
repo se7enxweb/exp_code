@@ -728,6 +728,55 @@ html.a4-code-focus body {
   padding: var(--a4-space-1) var(--a4-space-2);
 }
 
+.a4-code-cm {
+  height: 100%;
+  overflow: hidden;
+  background: var(--a4-surface);
+  color: var(--a4-ink);
+  font-family: var(--a4-mono);
+  font-size: var(--a4-text-m);
+}
+
+.a4-code-cm .cm-editor {
+  height: 100%;
+}
+
+.a4-code-ai-answer {
+  margin: var(--a4-space-2) var(--a4-space-3);
+}
+
+.a4-code-ai-text {
+  white-space: pre-wrap;
+  max-height: 50vh;
+}
+
+/* The AAA contrast mode (workbench.contrast = aaa): text at full contrast, stronger lines, a wider focus ring */
+.a4-code.is-aaa .a4-code-note,
+.a4-code.is-aaa .a4-code-label,
+.a4-code.is-aaa .a4-code-palette-hint,
+.a4-code.is-aaa .a4-code-tab,
+.a4-code.is-aaa .a4-code-ptab,
+.a4-code.is-aaa .a4-code-act,
+.a4-code.is-aaa .a4-code-crumbs ol,
+.a4-code.is-aaa .a4-code-side-title,
+.a4-code.is-aaa .a4-code-token-value,
+.a4-code.is-aaa .a4-code-log time {
+  color: var(--a4-ink);
+}
+
+.a4-code.is-aaa,
+.a4-code.is-aaa .a4-code-side,
+.a4-code.is-aaa .a4-code-tabs,
+.a4-code.is-aaa .a4-code-status,
+.a4-code.is-aaa .a4-code-panel,
+.a4-code.is-aaa .a4-code-activity {
+  border-color: var(--a4-line-strong);
+}
+
+.a4-code.is-aaa :focus-visible {
+  outline-width: 3px;
+}
+
 /* Panel */
 .a4-code-panel {
   display: flex;

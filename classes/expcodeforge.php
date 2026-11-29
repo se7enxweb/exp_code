@@ -55,6 +55,22 @@ abstract class expCodeForge
     /** @return array the new pull request */
     abstract public function createPullRequest( $head, $base, $title, $body );
 
+    /**
+     * A review of a pull request.
+     *
+     * @param int $number
+     * @param string $event approve | request_changes | comment
+     * @param string $body
+     * @return array state (as the forge reports it)
+     */
+    abstract public function review( $number, $event, $body );
+
+    protected static function checkEvent( $event )
+    {
+        if ( !in_array( $event, array( 'approve', 'request_changes', 'comment' ), true ) )
+            throw new expCodeException( 400, 'Unknown review.' );
+    }
+
     /** @return string github|gitlab|gitea */
     public function type()
     {
@@ -259,6 +275,18 @@ class expCodeForgeGitHub extends expCodeForge
         return self::pr( (array)$this->request( 'POST', $this->repo() . '/pulls', array( 'head' => (string)$head, 'base' => (string)$base,
                                                                                          'title' => (string)$title, 'body' => (string)$body ) ) );
     }
+
+    protected function reviewEvent( $event )
+    {
+        return array( 'approve' => 'APPROVE', 'request_changes' => 'REQUEST_CHANGES', 'comment' => 'COMMENT' )[$event];
+    }
+
+    public function review( $number, $event, $body )
+    {
+        self::checkEvent( $event );
+        $r = (array)$this->request( 'POST', $this->repo() . '/pulls/' . (int)$number . '/reviews', array( 'event' => $this->reviewEvent( $event ), 'body' => (string)$body ) );
+        return array( 'state' => (string)( $r['state'] ?? $event ) );
+    }
 }
 
 /** Gitea and Forgejo (/api/v1, the same shapes as GitHub for these calls) */
@@ -267,6 +295,11 @@ class expCodeForgeGitea extends expCodeForgeGitHub
     protected function authHeaders()
     {
         return $this->token ? array( 'Authorization: token ' . $this->token ) : array();
+    }
+
+    protected function reviewEvent( $event )
+    {
+        return array( 'approve' => 'APPROVED', 'request_changes' => 'REQUEST_CHANGES', 'comment' => 'COMMENT' )[$event];
     }
 
     public function pullRequests( $state = 'open' )
@@ -365,6 +398,21 @@ class expCodeForgeGitLab extends expCodeForge
     {
         $n = (array)$this->request( 'POST', $this->repo() . '/merge_requests/' . (int)$number . '/notes', array( 'body' => (string)$body ) );
         return array( 'author' => (string)( $n['author']['username'] ?? '' ), 'body' => (string)$n['body'], 'created' => (string)( $n['created_at'] ?? '' ), 'path' => '', 'line' => 0 );
+    }
+
+    /** GitLab: an approval, or a note (GitLab has no "request changes" of its own on every edition) */
+    public function review( $number, $event, $body )
+    {
+        self::checkEvent( $event );
+        if ( $event === 'approve' )
+        {
+            $r = (array)$this->request( 'POST', $this->repo() . '/merge_requests/' . (int)$number . '/approve' );
+            if ( trim( (string)$body ) !== '' )
+                $this->comment( $number, $body );
+            return array( 'state' => 'approved' );
+        }
+        $this->comment( $number, ( $event === 'request_changes' ? "Changes requested:\n\n" : '' ) . $body );
+        return array( 'state' => $event === 'request_changes' ? 'changes_requested' : 'commented' );
     }
 
     public function createPullRequest( $head, $base, $title, $body )

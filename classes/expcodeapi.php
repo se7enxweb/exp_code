@@ -102,6 +102,10 @@ class expCodeApi
             case 'forgeComment': return $this->forgeComment( $request );
             case 'forgePropose': return $this->forgePropose( $request );
             case 'codeServerLink': return $this->codeServerLink();
+            case 'forgeReview': return $this->forgeReview( $request );
+            case 'ai': return $this->aiAsk( $request );
+            case 'logEntries': return $this->logEntries();
+            case 'php': return $this->php( $request );
         }
         throw new expCodeException( 400, 'Unknown action.' );
     }
@@ -133,6 +137,9 @@ class expCodeApi
             'user' => array( 'login' => (string)$this->user->attribute( 'login' ),
                              'name' => $this->user->contentObject() ? (string)$this->user->contentObject()->attribute( 'name' ) : (string)$this->user->attribute( 'login' ) ),
             'coedit' => preg_match( '#^wss?://#', trim( (string)$ini->variable( 'CodeSettings', 'WebSocketUrl' ) ) ) === 1,
+            'contributions' => expCodeContributions::collect(),
+            'ai' => expCodeAi::unavailable() === '',
+            'phpactor' => expCodePhpactor::path() !== null,
             'shell' => expCodeWsServer::settingsFromIni()['shell'] && $this->access->has( 'shell' )
                        && preg_match( '#^wss?://#', trim( (string)$ini->variable( 'CodeSettings', 'WebSocketUrl' ) ) ) === 1,
         );
@@ -211,7 +218,8 @@ class expCodeApi
         }
         $hash = hash( 'sha256', $raw );
         $draft = expCodeSchema::exists() ? expCodeDraft::fetchFor( $this->userID(), $path ) : null;
-        $overrides = new expCodeOverrides( $this->siteAccess( $request ) );
+        // the file's override rules are asked for separately (action overrides) when the Overrides view shows them:
+        // computing them here cost the open more than reading the file
         return array(
             'path' => $path,
             'content' => $masked['text'],
@@ -228,7 +236,6 @@ class expCodeApi
             'draft' => $draft ? array( 'content' => (string)$draft->attribute( 'content' ), 'baseHash' => (string)$draft->attribute( 'base_hash' ),
                                        'modified' => (int)$draft->attribute( 'modified' ),
                                        'outdated' => (string)$draft->attribute( 'base_hash' ) !== $hash ) : null,
-            'overrides' => $this->workspace->isDesignFile( $path ) ? self::slimRules( $overrides->forFile( $path ) ) : array(),
         );
     }
 
@@ -957,6 +964,69 @@ class expCodeApi
         $ticket = expCodeTicket::issue( 'codeserver', array( 'user' => $this->userID(), 'login' => (string)$this->user->attribute( 'login' ) ), '', $cookie );
         self::audit( 'access.code.codeserver.ticket', 'code-server' );
         return array( 'url' => rtrim( $url, '/' ) . '/?exp_code_sso=' . $ticket );
+    }
+
+    protected function forgeReview( array $request )
+    {
+        $f = $this->forge( $request );
+        $event = isset( $request['event'] ) ? (string)$request['event'] : '';
+        $this->requireFresh( true );
+        $r = $f->review( isset( $request['number'] ) ? (int)$request['number'] : 0, $event, isset( $request['body'] ) ? (string)$request['body'] : '' );
+        self::audit( 'system.code.forge.review', $this->forgeRepository( $request )['id'] );
+        return $r;
+    }
+
+    /** The AI panel: only what the user sends, never a file with secrets */
+    protected function aiAsk( array $request )
+    {
+        $path = isset( $request['path'] ) && $request['path'] !== '' ? $this->path( $request ) : '';
+        $context = isset( $request['context'] ) ? (string)$request['context'] : '';
+        if ( $context !== '' )
+        {
+            if ( $path === '' )
+                throw new expCodeException( 400, 'The path is not valid.' );
+            $this->access->check( 'read', $path );
+            if ( $this->secrets->isSecretFile( $path ) )
+                throw new expCodeException( 403, 'Files with secrets are never sent to the AI.' );
+            // what reaches the AI never holds a secret value, even if the browser sent one
+            $context = $this->secrets->mask( $context, $path )['text'];
+        }
+        return expCodeAi::ask( isset( $request['question'] ) ? (string)$request['question'] : '', $context, $path,
+                               $path !== '' ? expCodeWorkspace::language( $path ) : '' );
+    }
+
+    protected function logEntries()
+    {
+        $out = array();
+        foreach ( expCodeLogs::entries( $this->workspace->root() ) as $e )
+            if ( $this->access->allows( 'read', $e['path'] ) && !$this->workspace->isExcluded( $e['path'] ) )
+                // a log line can quote a setting or an array: secret values masked as in the files
+                $out[] = array( 'message' => $this->secrets->mask( $e['message'], 'log.php' )['text'] ) + $e
+                         + array( 'exists' => is_file( $this->workspace->root() . '/' . $e['path'] ) );
+        return array( 'entries' => $out );
+    }
+
+    protected function php( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        if ( $this->secrets->isSecretFile( $path ) )
+            throw new expCodeException( 403, 'This file holds secrets; it needs the secrets policy.' );
+        $r = expCodePhpactor::ask( isset( $request['op'] ) ? (string)$request['op'] : '', $this->workspace->root(), $path,
+                                   isset( $request['content'] ) ? (string)$request['content'] : '', (int)( $request['line'] ?? 1 ), (int)( $request['column'] ?? 1 ) );
+        // a definition the user may not read (outside the scope, or a secret file without the secrets policy) is not opened
+        if ( isset( $r['location']['path'] ) && $r['location']['path'] !== null
+             && ( !$this->access->allows( 'read', $r['location']['path'] )
+                  || ( $this->secrets->isSecretFile( $r['location']['path'] ) && !$this->access->allows( 'secrets', $r['location']['path'] ) ) ) )
+            $r['location'] = null;
+        // Phpactor reads every file of the installation: what it says about a constant or an array of a settings
+        // file reaches the browser with secret values masked, as the files themselves do
+        if ( isset( $r['contents'] ) )
+            $r['contents'] = $this->secrets->mask( $r['contents'], 'hover.php' )['text'];
+        if ( isset( $r['items'] ) )
+            foreach ( $r['items'] as $i => $item )
+                $r['items'][$i]['detail'] = $this->secrets->mask( $item['detail'], 'completion.php' )['text'];
+        return $r;
     }
 
     protected function siteAccess( array $request )

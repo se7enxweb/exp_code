@@ -36,6 +36,18 @@ class Code extends \Exponential\Runnable\ModuleView
         else
             $siteAccess = (string)$http->sessionVariable( 'eZTemplateAdminCurrentSiteAccess', '' );
 
+        // the template that renders a node (full view) on the chosen siteaccess
+        if ( $open === '' && isset( $Params['Node'] ) && ctype_digit( (string)$Params['Node'] ) )
+        {
+            $node = \eZContentObjectTreeNode::fetch( (int)$Params['Node'] );
+            if ( $node && $node->canRead() )
+            {
+                $o = new \expCodeOverrides( $siteAccess !== '' ? $siteAccess : false );
+                $win = $o->winning( \expCodeOverrides::keysOfNode( $node, 'full' ), 'full' );
+                if ( $win['file'] )
+                    $open = \expCodeWorkspace::normalize( preg_replace( '#^\./#', '', $win['file'] ) );
+            }
+        }
         $assets = self::assetsBase();
         $config = array(
             'api' => self::url( '/visual/codeapi' ),
@@ -46,7 +58,9 @@ class Code extends \Exponential\Runnable\ModuleView
             'collab' => $assets['collab'],
             'xterm' => $assets['xterm'],
             'fit' => $assets['fit'],
+            'cm6' => $assets['cm6'],
             'open' => $open,
+            'line' => isset( $Params['Line'] ) && ctype_digit( (string)$Params['Line'] ) ? (int)$Params['Line'] : 0,
             'view' => $view === 'templatelist' ? 'overrides' : 'explorer',
             'filter' => isset( $Params['Filter'] ) ? (string)$Params['Filter'] : '',
             'siteAccess' => $siteAccess,
@@ -81,7 +95,7 @@ class Code extends \Exponential\Runnable\ModuleView
      */
     public static function assetsBase()
     {
-        $found = array( 'monaco' => '', 'codicons' => '', 'collab' => '', 'xterm' => '', 'fit' => '' );
+        $found = array( 'monaco' => '', 'codicons' => '', 'collab' => '', 'xterm' => '', 'fit' => '', 'cm6' => '' );
         $root = \eZSys::rootDir();
         $wwwDir = \eZSys::wwwDir();
         foreach ( \eZExtension::activeExtensions() as $ext )
@@ -89,7 +103,7 @@ class Code extends \Exponential\Runnable\ModuleView
             $lib = \eZExtension::baseDirectory() . '/' . $ext . '/design/standard/lib';
             if ( !is_dir( $root . '/' . $lib ) )
                 continue;
-            foreach ( array( 'monaco' => 'monaco-editor', 'codicons' => 'codicons', 'collab' => 'exp-collab', 'xterm' => 'xterm', 'fit' => 'addon-fit' ) as $key => $name )
+            foreach ( array( 'monaco' => 'monaco-editor', 'codicons' => 'codicons', 'collab' => 'exp-collab', 'xterm' => 'xterm', 'fit' => 'addon-fit', 'cm6' => 'exp-cm6' ) as $key => $name )
             {
                 if ( $found[$key] !== '' || !is_dir( $root . '/' . $lib . '/' . $name ) )
                     continue;
@@ -98,7 +112,7 @@ class Code extends \Exponential\Runnable\ModuleView
                 $version = end( $versions );
                 if ( !$version )
                     continue;
-                $sub = array( 'monaco' => '/min/vs', 'codicons' => '/dist', 'collab' => '', 'xterm' => '', 'fit' => '/lib' );
+                $sub = array( 'monaco' => '/min/vs', 'codicons' => '/dist', 'collab' => '', 'xterm' => '', 'fit' => '/lib', 'cm6' => '' );
                 $dir = $lib . '/' . $name . '/' . $version . $sub[$key];
                 if ( is_dir( $root . '/' . $dir ) )
                     $found[$key] = $wwwDir . '/' . $dir;

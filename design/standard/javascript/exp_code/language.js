@@ -452,6 +452,42 @@
             }).catch(function () { /* the logs may not be readable */ });
         }
 
+        // PHP through Phpactor (installed with exp:code:install phpactor): completion, hover, go to definition
+        if (ctx.phpactor()) {
+            var phpAsk = function (op, model, position) {
+                return ctx.api('php', { op: op, path: pathOf(model), content: model.getValue(), line: position.lineNumber, column: position.column });
+            };
+            monaco.languages.registerCompletionItemProvider('php', {
+                triggerCharacters: ['>', ':', '$', '\\'],
+                provideCompletionItems: function (model, position) {
+                    var word = model.getWordUntilPosition(position);
+                    var range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn };
+                    return phpAsk('completion', model, position).then(function (r) {
+                        return { suggestions: r.items.map(function (i) {
+                            return { label: i.label, detail: i.detail, insertText: i.insertText || i.label, range: range,
+                                kind: i.kind === 2 || i.kind === 3 ? monaco.languages.CompletionItemKind.Method : i.kind === 7 ? monaco.languages.CompletionItemKind.Class :
+                                    i.kind === 10 ? monaco.languages.CompletionItemKind.Property : monaco.languages.CompletionItemKind.Text };
+                        }) };
+                    }).catch(function () { return { suggestions: [] }; });
+                }
+            });
+            monaco.languages.registerHoverProvider('php', {
+                provideHover: function (model, position) {
+                    return phpAsk('hover', model, position).then(function (r) {
+                        return r.contents ? { contents: [{ value: r.contents }] } : null;
+                    }).catch(function () { return null; });
+                }
+            });
+            monaco.languages.registerDefinitionProvider('php', {
+                provideDefinition: function (model, position) {
+                    return phpAsk('definition', model, position).then(function (r) {
+                        if (!r.location || !r.location.path) { return null; }
+                        return { uri: monaco.Uri.from({ scheme: 'exp-code', path: '/' + r.location.path }), range: new monaco.Range(r.location.line, 1, r.location.line, 1) };
+                    }).catch(function () { return null; });
+                }
+            });
+        }
+
         return {
             opened: function (tab) {
                 lint(tab, 'strict');

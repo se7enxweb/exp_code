@@ -19,4 +19,19 @@ Stand 2026-11-29. Die vollständige Prüfung mit Bedrohungsmodell und allen 20 B
   Passwörter und Tokens geschwärzt; die Ausgabe wird nicht aufgezeichnet.
 - **Vorschau-Token (C3)**: jetzt an den Browser gebunden (User-Agent); nicht an die Sitzung, weil der Siteaccess der
   Website ein anderes Sitzungs-Cookie haben kann (akzeptiert).
+- **C7, Antworten von Phpactor (gefunden und behoben)**: Ein Hover über einer Klassenkonstante mit geheimem Namen
+  (`const DB_PASSWORD = '...'`) zeigte ihren Wert, und die Maskierung kannte in PHP-Dateien weder Konstanten noch
+  `$name = '...'` oder `->name = '...'`. Jetzt maskiert sie alle drei; Hover-Texte und Details der Vervollständigung
+  werden wie Dateien maskiert; eine Definition in einer Geheimnis-Datei öffnet sich nur mit der Richtlinie secrets.
+- **C7, Phpactor-Prozess**: als Benutzer der Website, nie root; ein Prozess je Frage, höchstens 20 s, kein Indexer;
+  schreibt nur seinen Cache unter `var/lib/phpactor/<Version>/home`; Geheimnis-Dateien werden vorher abgewiesen.
+- **C7, KI-Ansicht**: standardmäßig aus; nichts wird vor "Fragen" gesendet, Code nur, wenn angekreuzt;
+  Geheimnis-Dateien nie (403); Werte auf dem Server erneut maskiert; Audit `system.code.ai.ask` mit der Größe, nicht
+  dem Text. Akzeptiert: Gesendetes geht an den in expai eingerichteten Anbieter.
+- **C7, Beitrags-Skripte**: nur `.js` im Ordner `design/*/javascript/` einer aktiven Erweiterung. Akzeptiert: ein
+  Beitrag läuft mit den Rechten des angemeldeten Benutzers wie jedes Skript einer installierten Erweiterung.
+- **C7, Protokolleinträge**: nur Dateien der Installation (nicht `var/`, kein `..`), die der Benutzer lesen darf;
+  Meldungen maskiert.
+- **C7, Reviews auf der Forge**: Richtlinie git, frisches "Bestätigen Sie, dass Sie es sind", Audit
+  `system.code.forge.review`.
 - Nicht abgedeckt: Windows (ConPTY nicht umgesetzt), Velocitys WebSocket, ein externer Penetrationstest.

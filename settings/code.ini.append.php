@@ -108,6 +108,18 @@ SecureCookie=enabled
 PhpactorPath=
 CodeServerPath=
 
+[ContributionSettings]
+# Contributions of other extensions (their own code.ini.append.php): scripts that call window.ExpCode.register()
+# (commands, languages, snippets, panels, file actions) and JSON snippet files. See doc/eng-US/extending.md.
+# The lists are not emptied here, so the order in which extensions load does not matter:
+#Scripts[]=extension/<ext>/design/standard/javascript/<ext>/code.js
+#SnippetFiles[]=extension/<ext>/settings/code-snippets.json
+
+[AiSettings]
+# The AI panel through expai (Exponential Intelligence): enabled | disabled. Nothing is sent unless the user asks;
+# the selection or file only when ticked; files with secrets never.
+Ai=disabled
+
 [SecretSettings]
 # Files whose secret values are masked: open read-only and masked without the secrets policy; with it, after
 # "Verify it's you", unmasked. Regular expressions on the path relative to the installation.

@@ -14,11 +14,23 @@ Ausgeliefert als Erweiterung `exp_code`; die Browser-Bibliotheken liegen in `exp
 |---|---|
 | `visual/code` | Die Arbeitsfläche |
 | `visual/code/<Pfad>` | Die Arbeitsfläche mit dieser Datei (Pfad relativ zur Installation) |
+| `visual/code/<Pfad>/(line)/<n>` | Die Datei in Zeile `n` (auch `visual/templateedit/<Pfad>/(line)/<n>`) |
+| `visual/code/(node)/<ID>/(siteaccess)/<Name>` | Das Template, das die Vollansicht des Knotens auf diesem Siteaccess darstellt |
 | `visual/templatelist` | Die Arbeitsfläche mit der Ansicht Overrides |
 | `visual/templateedit/<Pfad>` | Die Arbeitsfläche mit dieser Datei (die alte Adresse funktioniert weiter) |
 | `visual/templateview/<Template>` | Die klassische Override-Seite eines Templates (Regeln bearbeiten; später der Override-Assistent) |
 | `visual/templatecreate/...` | Die klassische Seite "Neues Override" (später der Override-Assistent) |
 | `visual/toolbar*`, `visual/menuconfig` | Unveränderte Kernel-Seiten |
+
+### Einstiege an anderen Stellen der Administration
+
+- **Der Reiter "Templates" eines Knotens** (Inhaltsstruktur, `admininterface.ini [AdditionalTab_code]`): je
+  verwandtem Siteaccess ein Link zum Template, das den Knoten darstellt; nur für Benutzer mit `visual/read`.
+- **Die Template-Liste der Debug-Ausgabe**: "Template bearbeiten" öffnet die Datei in der Arbeitsfläche
+  (`visual/templateedit`).
+- **Protokolle** (Befehlspalette, "Protokolle"): die neuesten Zeilen aus `var/log/error.log` und `warning.log`, die
+  eine Datei der Installation und eine Zeile nennen (Template-Fehler `@ datei.tpl:12`, PHP `in datei.php on line
+  40`); ein Klick öffnet die Datei in dieser Zeile. Dateien außerhalb der Installation und unter `var/` fehlen.
 
 Das Modul `visual` der Erweiterung tritt an die Stelle des Kernel-Moduls (Modul-Verzeichnisse von Erweiterungen werden
 zuerst durchsucht); jede Kernel-Ansicht von `visual` läuft unverändert über `kernel_view.php`.
@@ -103,7 +115,12 @@ Der Editor versteht die Dateien, die er öffnet. Die Dienste laufen auf dem Serv
   ist eine Warnung.
 - **Übersetzungsdateien (`.ts`)**: wohlgeformtes XML, gültig gegen `schemas/translation/ts.rng`; eine Übersetzung,
   der ein Platzhalter der Quelle (`%name`) fehlt, ist eine Warnung.
-- **PHP**: `php -l` beim Tippen; **JSON**: Syntaxprüfung; **Twig**: die Twig-Prüfung des Kernels.
+- **PHP**: `php -l` beim Tippen; mit installiertem Phpactor (`./console exp:code:install phpactor --apply`, MIT,
+  fest versioniert und geprüft) auch Vervollständigung, Hover und Gehe zu Definition. Jede Frage ist ein kurzes
+  Gespräch mit dem Sprachserver von Phpactor über Standardein- und -ausgabe (etwa eine halbe Sekunde, höchstens
+  20 Sekunden); zwischen den Fragen läuft kein Prozess. Phpactor liest den Text des Editors und schreibt nichts;
+  eine Definition außerhalb der Installation oder des eigenen Bereichs öffnet sich nicht.
+- **JSON**: Syntaxprüfung; **Twig**: die Twig-Prüfung des Kernels.
 - **Gestaltungsregeln der Administration, live**: in einem Template eines Admin-Designs ein `<style>`-Block oder
   `style=""`, in einem Modul-Stylesheet eine eigene Farbe, ein eigener Radius oder eine eigene Custom Property sind
   Warnungen.
@@ -300,6 +317,9 @@ keiner Meldung. Ein Repository gehört zur Forge, deren Host sein Remote `origin
 
 - **Pull Requests**: die offenen; einer öffnet mit Branch, Beschreibung, geänderten Dateien (jede mit Diff) und den
   Kommentaren und Review-Kommentaren; ein Kommentar kann hinzugefügt werden.
+- **Reviews**: "Genehmigen", "Änderungen anfordern" und "Kommentieren" an einem offenen Pull Request senden ein
+  Review mit dem Text des Kommentarfelds (Reviews auf GitHub und Gitea; auf GitLab ist "Genehmigen" eine
+  Freigabe und der Rest eine Notiz).
 - **Issues**: die offenen, geöffnet auf der Forge.
 - **Vorschlagen**: ein veröffentlichtes Changeset wird ein Pull Request: ein Branch an seinem Commit wird zu
   `PushRemote` gepusht und ein Pull (Merge) Request gegen `BaseBranch` geöffnet. Pushen ist ausgeschaltet
@@ -311,7 +331,7 @@ Für Administratoren, die den vollen Editor des quelloffenen Kerns von Visual St
 
 ```
 ./console exp:code:install code-server --apply      fest 4.145.0, SHA-256 geprüft, nach var/lib/code-server
-./console exp:code:install phpactor --apply         fest 2026.10.07.0 (der PHP-Sprachserver eines späteren Schritts)
+./console exp:code:install phpactor --apply         fest 2026.10.07.0 (die PHP-Sprachfunktionen der Arbeitsfläche)
 runuser -u <Website-Benutzer> -- ./console exp:code:server  code-server auf 127.0.0.1, hinter seinem Single-Sign-on-Proxy
 ```
 
@@ -341,7 +361,7 @@ code-server hat dieselbe Macht wie das Terminal: er läuft als Benutzer der Webs
 | `visual/publish` | Veröffentlichen | Scope |
 | `visual/git` | Commit-Nachricht und Autor wählen | |
 | `visual/secrets` | Geheime Dateien öffnen, geheime Werte anzeigen | |
-| `visual/shell` | Das Terminal (spätere Version) | |
+| `visual/shell` | Das Terminal und code-server, wenn `[ShellSettings] Shell=enabled` | |
 
 Administratoren (`*/*`) haben alles. Die Rolle **Designer** (`./console exp:addcodepolicies --apply`) hat Lesen,
 Bearbeiten und Veröffentlichen, beschränkt auf Design-Dateien: Templates, Override-Templates, Stylesheets, Skripte,
@@ -372,12 +392,51 @@ erlaubt. Vorgaben der Installation kommen aus `code.ini`.
 | `editor.wordWrap` | `on`, `off` |
 | `editor.minimap.enabled` | true/false |
 | `files.autoSaveDraft` | `afterDelay`, `off` |
+| `workbench.editor` | `auto` (CodeMirror 6 auf Touchscreens schmaler als 1100 px, sonst Monaco), `monaco`, `codemirror` |
+| `workbench.contrast` | `""` oder `aaa` (der Kontrastmodus, siehe Barrierefreiheit) |
 
 Standardtasten: Strg+Umschalt+P oder F1 Befehlspalette, Strg+P Gehe zu Datei, Strg+S Entwurf speichern,
 Strg+Alt+P Veröffentlichen, Strg+W Schließen, Strg+B Seitenleiste, Strg+J Bereich, Strg+K Z Fokusmodus,
 Strg+Alt+G Template einer Seite, Strg+Umschalt+E Explorer, Strg+Alt+O Gliederung, Umschalt+Alt+F Formatieren, Strg+Alt+N neues Override, F12 Gehe zu Definition. In `keybindings.json` fügt
 `{ "key": "ctrl+alt+s", "command": "code.publish" }` eine Taste hinzu, `{ "key": "ctrl+w", "command": "-workbench.closeEditor" }`
 entfernt eine.
+
+## Der KI-Assistent
+
+Eine optionale Ansicht der Seitenleiste, die Exponential Intelligence (die Erweiterung `expai`) zu Code fragt. Sie
+ist **aus**, solange nicht `code.ini [AiSettings] Ai=enabled` gesetzt und `expai` aktiv und eingeschaltet ist; dann
+erscheint ein Funkeln-Knopf in der Aktivitätsleiste.
+
+- Beim Öffnen der Ansicht wird nichts gesendet. Eine Frage geht erst mit "Fragen" hinaus.
+- Die Auswahl oder die geöffnete Datei geht nur mit, wenn ihr Kästchen angekreuzt ist. Gesendet wird, was der Editor
+  enthält, mit auf dem Server erneut maskierten Geheimnissen; Geheimnis-Dateien werden nie gesendet (403).
+- Die Antwort wird angezeigt; "Einfügen" setzt ihren ersten Codeblock (oder die ganze Antwort) an den Cursor, nur auf
+  Wunsch.
+- Jede Frage steht im Audit (`system.code.ai.ask`, mit der Größe des Gesendeten, nicht dem Text). Welcher Anbieter
+  antwortet und wo er läuft, bestimmt die Einrichtung von `expai`.
+
+## Touchscreens
+
+Auf Telefonen und Tablets (grober Zeiger und Fenster schmaler als 1100 px) oder mit
+`"workbench.editor": "codemirror"` ist der Editor CodeMirror 6 statt Monaco: Textauswahl, Bildschirmtastatur und
+Zoomen mit zwei Fingern funktionieren wie gewohnt; hervorgehoben werden Templates (als HTML), CSS, JavaScript, PHP,
+JSON und XML. Entwürfe, Veröffentlichen, Explorer, Suche und Quellcodeverwaltung sind gleich; die Sprachdienste von
+Monaco (Vervollständigung, Hover, Gehe zu Definition) gibt es dort nicht.
+
+## Die Arbeitsfläche erweitern
+
+Andere Erweiterungen fügen über ihre eigene `code.ini` und ein Skript mit `window.ExpCode.register()` Befehle (mit
+Tasten), Sprachen, Snippets, Ansichten der Seitenleiste und Datei-Aktionen hinzu; siehe
+[erweitern.md](erweitern.md).
+
+## Leistung
+
+Budgets, geprüft vom Browsertest der Version auf der Sandbox (Median aus fünf Messungen): die Arbeitsfläche mit
+warmem Cache in **1,5 s** nach dem Aufruf bedienbar, eine Datei (Anfrage bis zum ersten Bild mit der Datei) in
+**200 ms** geöffnet. Gemessen am 2026-11-29 auf dem ausgelasteten gemeinsamen Testserver: 941 ms und 176 ms. Die
+Override-Regeln einer Datei werden erst geholt, wenn die Ansicht Overrides sie zeigt, und der Editor ordnet sich nur
+neu an, wenn sich seine Größe ändert. Die Werte stehen auf jeder Seite der Arbeitsfläche in `window.ExpCodePerf`
+(`interactive`, `opens`, `server`).
 
 ## Konsole
 
@@ -392,9 +451,14 @@ entfernt eine.
 
 Die Arbeitsfläche wird mit axe-core (WCAG 2.2 A und AA) im hellen und dunklen Modus bei 1440 px und bei 960 px mit
 200 % Zoom geprüft. Alles ist per Tastatur erreichbar; der Explorer ist ein Baum mit Pfeiltasten, Dialoge halten den
-Fokus und schließen mit Esc, Statusmeldungen werden über eine Live-Region angesagt.
+Fokus und schließen mit Esc, Statusmeldungen werden über eine Live-Region angesagt. "Hoher Kontrast (AAA)" in der
+Befehlspalette (oder `"workbench.contrast": "aaa"`) hebt die Arbeitsfläche auf den Kontrast der WCAG-Stufe AAA und
+schaltet Monaco auf sein Kontrast-Design. Die vollständige Erklärung, mit dem, was erfüllt ist und was nicht, steht in
+[barrierefreiheit.md](barrierefreiheit.md).
 
 ## Software Dritter
 
-Monaco Editor (MIT) und codicons (Icons CC-BY-4.0, Code MIT), fest versioniert und mit Prüfsummen in
-`exponential_editor_assets` (`build/fetch.sh`, `MANIFEST.sha256`, `THIRD_PARTY_LICENSES.txt`).
+Monaco Editor (MIT), codicons (Icons CC-BY-4.0, Code MIT), xterm.js mit seinem Fit-Add-on (MIT), Yjs, y-websocket
+und y-monaco (MIT) sowie CodeMirror 6 (MIT), fest versioniert und mit Prüfsummen in `exponential_editor_assets`
+(`build/fetch.sh`, `MANIFEST.sha256`, `THIRD_PARTY_LICENSES.txt`). Nur auf Wunsch installiert: Phpactor (MIT) und
+code-server (MIT), fest versioniert mit SHA-256-Summen in `expCodeInstaller`.

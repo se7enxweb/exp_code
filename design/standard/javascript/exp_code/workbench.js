@@ -354,6 +354,10 @@
             scmView();
         } else if (view === 'forge') {
             forgeView();
+        } else if (view === 'ai') {
+            aiView();
+        } else if (view.indexOf('contrib:') === 0) {
+            contributedView(view);
         } else if (view === 'search') {
             searchView();
         }
@@ -579,6 +583,18 @@
         clear(ui.fileRules);
         var tab = activeTab();
         if (!tab || tab.virtual || !tab.file || !tab.file.design) {
+            return;
+        }
+        if (tab.file.overrides === undefined) {
+            tab.file.overrides = null;
+            ui.fileRules.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+            api('overrides', { path: tab.path, siteAccess: state.siteAccess }).then(function (res) {
+                tab.file.overrides = res.places;
+                renderFileRules();
+            }).catch(function (err) { tab.file.overrides = undefined; failed(err); });
+            return;
+        }
+        if (tab.file.overrides === null) {
             return;
         }
         ui.fileRules.appendChild(el('h3', { 'class': 'a4-code-h3', text: t('rulesOf', { file: basename(tab.path) }) }));
@@ -1076,6 +1092,217 @@
         });
     }
 
+    // ------------------------------------------------------------ C7: contributions, AI, logs, touch mode, AAA
+
+    // window.ExpCode.register({ commands, languages, snippets, panels, fileActions }) for other extensions
+    var contrib = { panels: [], fileActions: [], snippets: [], pending: [] };
+
+    function contributionContext() {
+        return {
+            openFile: function (path, line) {
+                return openFile(path).then(function () { if (line && state.editor) { state.editor.revealLineInCenter(line); state.editor.setPosition({ lineNumber: line, column: 1 }); } });
+            },
+            activePath: function () { var tab = activeTab(); return tab && !tab.virtual ? tab.path : null; },
+            getText: function () { var tab = activeTab(); return tab ? textOf(tab) : ''; },
+            getSelection: function () { return state.editor ? state.editor.getModel().getValueInRange(state.editor.getSelection()) : ''; },
+            insertText: function (text) {
+                if (state.editor) { state.editor.executeEdits('contribution', [{ range: state.editor.getSelection(), text: String(text) }]); }
+            },
+            log: function (line) { log(String(line)); },
+            monaco: function () { return state.monaco; }
+        };
+    }
+
+    function registerContribution(spec) {
+        spec = spec || {};
+        (spec.commands || []).forEach(function (c) {
+            if (!c || !c.id || typeof c.run !== 'function') { return; }
+            S['contrib:' + c.id] = c.label || c.id;
+            COMMANDS.push([c.id, 'contrib:' + c.id, function () { c.run(contributionContext()); }]);
+            if (c.keys) { DEFAULT_KEYS.push([String(c.keys).toLowerCase(), c.id]); }
+        });
+        (spec.languages || []).forEach(function (l) {
+            if (state.monaco && l && l.id) {
+                state.monaco.languages.register({ id: l.id, extensions: l.extensions || [], aliases: l.aliases || [l.id] });
+                if (l.monarch) { state.monaco.languages.setMonarchTokensProvider(l.id, l.monarch); }
+            }
+        });
+        (spec.snippets || []).forEach(function (sn) { contrib.snippets.push(sn); });
+        (spec.panels || []).forEach(function (p) {
+            if (!p || !p.id || typeof p.render !== 'function') { return; }
+            contrib.panels.push(p);
+            if (ui.activity) {
+                var b = el('button', { type: 'button', 'class': 'a4-code-act', 'aria-pressed': 'false', 'data-view': 'contrib:' + p.id, 'aria-label': p.label || p.id, title: p.label || p.id,
+                    onclick: function () { showView('contrib:' + p.id); } }, [icon(p.icon || 'extensions')]);
+                ui.activity.insertBefore(b, ui.activity.querySelector('.a4-code-act-gap'));
+            }
+        });
+        (spec.fileActions || []).forEach(function (a) {
+            if (!a || !a.id || typeof a.run !== 'function') { return; }
+            contrib.fileActions.push(a);
+            S['contrib:' + a.id] = a.label || a.id;
+            COMMANDS.push([a.id, 'contrib:' + a.id, function () {
+                var tab = activeTab();
+                if (tab && !tab.virtual && (!a.when || a.when(tab.path))) { a.run(tab.path, contributionContext()); } else { announce(t('noAccess')); }
+            }]);
+        });
+        parseKeybindings();
+        registerSnippets();
+    }
+
+    var snippetLanguages = {};
+
+    function registerSnippets() {
+        if (!state.monaco) { return; }
+        contrib.snippets.forEach(function (sn) {
+            if (snippetLanguages[sn.language]) { return; }
+            snippetLanguages[sn.language] = true;
+            state.monaco.languages.registerCompletionItemProvider(sn.language, {
+                provideCompletionItems: function (model, position) {
+                    var word = model.getWordUntilPosition(position);
+                    var range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn };
+                    return { suggestions: contrib.snippets.filter(function (x) { return x.language === sn.language; }).map(function (x) {
+                        return { label: x.label, kind: state.monaco.languages.CompletionItemKind.Snippet, insertText: x.body, detail: x.detail || '',
+                            insertTextRules: state.monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, range: range };
+                    }) };
+                }
+            });
+        });
+    }
+
+    window.ExpCode = { register: function (spec) { if (state.bootstrap) { registerContribution(spec); } else { contrib.pending.push(spec); } }, version: '0.0.0.1' };
+
+    function loadContributions() {
+        var c = state.bootstrap.contributions || { scripts: [], snippets: [], problems: [] };
+        (c.problems || []).forEach(function (p) { log('contribution: ' + p, 'warn'); });
+        contrib.snippets = contrib.snippets.concat(c.snippets || []);
+        contrib.pending.splice(0).forEach(registerContribution);
+        registerSnippets();
+        (c.scripts || []).forEach(function (src) {
+            loadScript(src).catch(function () { log('contribution: ' + src + ' did not load', 'warn'); });
+        });
+    }
+
+    function contributedView(id) {
+        var p = contrib.panels.filter(function (x) { return 'contrib:' + x.id === id; })[0];
+        if (!p) { return; }
+        ui.sideTitle.textContent = p.label || p.id;
+        try { p.render(ui.sideBody, contributionContext()); } catch (e) { log('contribution ' + p.id + ': ' + e.message, 'error'); }
+    }
+
+    // the AI panel: nothing is sent until "Ask"; the selection or the file only when ticked
+    function aiView() {
+        ui.sideTitle.textContent = t('aiPanel');
+        if (!state.bootstrap.ai) {
+            ui.sideBody.appendChild(el('p', { 'class': 'a4-code-note', text: t('aiOff') }));
+            return;
+        }
+        var q = el('textarea', { id: 'a4-code-ai-q', 'class': 'a4-code-input a4-code-forge-input', rows: '4' });
+        var sel = el('input', { type: 'checkbox', id: 'a4-code-ai-sel' });
+        var file = el('input', { type: 'checkbox', id: 'a4-code-ai-file' });
+        var answer = el('div', { 'class': 'a4-code-ai-answer', role: 'region', 'aria-live': 'polite', 'aria-label': t('aiAnswer'), tabindex: '0' });
+        var insert = el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', hidden: true }, [t('aiInsert')]);
+        var ask = el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-btn-primary' }, [t('aiAsk')]);
+        ui.sideBody.appendChild(el('p', { 'class': 'a4-code-note', text: t('aiPrivacy') }));
+        ui.sideBody.appendChild(el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-ai-q', 'class': 'a4-code-label', text: t('aiQuestion') }), q,
+            el('label', { 'class': 'a4-code-check', 'for': 'a4-code-ai-sel' }, [sel, ' ' + t('aiWithSelection')]),
+            el('label', { 'class': 'a4-code-check', 'for': 'a4-code-ai-file' }, [file, ' ' + t('aiWithFile')]), ask]));
+        ui.sideBody.appendChild(answer);
+        ui.sideBody.appendChild(insert);
+        var last = '';
+        ask.addEventListener('click', function () {
+            var tab = activeTab();
+            var context = '';
+            if (tab && !tab.virtual && state.editor) {
+                if (file.checked) { context = textOf(tab); } else if (sel.checked) { context = state.editor.getModel().getValueInRange(state.editor.getSelection()); }
+            }
+            clear(answer);
+            answer.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+            api('ai', { question: q.value, context: context, path: tab && !tab.virtual ? tab.path : '' }).then(function (r) {
+                clear(answer);
+                last = r.text;
+                answer.appendChild(el('pre', { 'class': 'a4-code-diff a4-code-ai-text', text: r.text }));
+                answer.appendChild(el('p', { 'class': 'a4-code-note', text: r.model }));
+                insert.hidden = !state.editor;
+                log(t('aiAnswered', { bytes: context.length }));
+            }).catch(function (err) { clear(answer); failed(err); });
+        });
+        insert.addEventListener('click', function () {
+            var m = /```[\w-]*\n([\s\S]*?)```/.exec(last);
+            contributionContext().insertText(m ? m[1] : last);
+        });
+    }
+
+    // log lines that name a file and a line
+    function showLogs() {
+        if (!ui.logs) {
+            ui.logs = el('div', { 'class': 'a4-code-output', role: 'region', 'aria-label': t('logs'), tabindex: '0' });
+            ui.panel.appendChild(ui.logs);
+            ui.panelTabs.insertBefore(el('button', { type: 'button', 'aria-pressed': 'false', 'class': 'a4-code-ptab', 'data-panel': 'logs',
+                onclick: function () { showLogs(); } }, [t('logs')]), ui.panelTabs.lastChild);
+        }
+        showPanel('logs');
+        clear(ui.logs);
+        ui.logs.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+        api('logEntries').then(function (r) {
+            clear(ui.logs);
+            var ul = el('ul', { 'class': 'a4-code-list' });
+            r.entries.forEach(function (e) {
+                ul.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn', disabled: !e.exists, title: e.message, onclick: function () {
+                    contributionContext().openFile(e.path, e.line);
+                } }, [icon(e.log === 'error.log' ? 'error' : 'warning'), el('span', { 'class': 'a4-code-palette-hint', text: e.time }),
+                    el('span', { 'class': 'a4-code-name', text: e.path + ':' + e.line + ' ' + e.message })])]));
+            });
+            ui.logs.appendChild(r.entries.length ? ul : el('p', { 'class': 'a4-code-note', text: t('noLogEntries') }));
+        }).catch(function (err) { clear(ui.logs); failed(err); });
+    }
+
+    // touch mode: CodeMirror 6 in place of Monaco on phones and tablets (or by setting)
+    function touchMode() {
+        var choice = state.settings['workbench.editor'] || 'auto';
+        if (choice === 'codemirror') { return true; }
+        if (choice === 'monaco') { return false; }
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1100);
+    }
+
+    function cmLanguage(path) {
+        var L = window.ExpCM.languages;
+        if (/\.(tpl|stpl|html?|twig)$/.test(path)) { return L.html(); }
+        if (/\.css$/.test(path)) { return L.css(); }
+        if (/\.m?js$/.test(path)) { return L.javascript(); }
+        if (/\.php$/.test(path)) { return L.php(); }
+        if (/\.json$/.test(path)) { return L.json(); }
+        if (/\.(xml|ts|svg)$/.test(path)) { return L.xml(); }
+        return [];
+    }
+
+    function cmShow(tab) {
+        if (!window.ExpCM || !ui.cmHost) { return; }
+        var C = window.ExpCM;
+        if (ui.cm) { ui.cm.destroy(); }
+        ui.cm = new C.EditorView({
+            parent: ui.cmHost,
+            state: C.EditorState.create({ doc: tab.plainText || '', extensions: [C.basicSetup, C.keymap.of([C.indentWithTab]), cmLanguage(tab.path),
+                C.EditorState.readOnly.of(!!tab.file.readOnly), C.EditorView.contentAttributes.of({ 'aria-label': tab.path }),
+                C.EditorView.updateListener.of(function (u) {
+                    if (u.docChanged) { tab.plainText = u.state.doc.toString(); changed(tab); }
+                })] })
+        });
+        // the scroller is reachable by keyboard and named (axe: scrollable-region-focusable)
+        ui.cm.scrollDOM.setAttribute('tabindex', '0');
+        ui.cm.scrollDOM.setAttribute('role', 'region');
+        ui.cm.scrollDOM.setAttribute('aria-label', tab.path);
+    }
+
+    // the AAA contrast mode of the workbench (and Monaco's high-contrast theme)
+    function applyContrast() {
+        var aaa = state.settings['workbench.contrast'] === 'aaa';
+        root.classList.toggle('is-aaa', aaa);
+        if (aaa && state.monaco) {
+            state.monaco.editor.setTheme(document.documentElement.getAttribute('data-a4-theme') === 'dark' ? 'hc-black' : 'hc-light');
+        }
+    }
+
     // ------------------------------------------------------------ C6: forges (GitHub, GitLab, Gitea), code-server
 
     function forgeView() {
@@ -1149,7 +1376,16 @@
                             pullDetail(number);
                         }).catch(failed);
                     } }, [t('comment')]),
+                    el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: function () { review('approve'); } }, [icon('check'), ' ' + t('approve')]),
+                    el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: function () { review('request_changes'); } }, [icon('request-changes'), ' ' + t('requestChanges')]),
                     el('a', { href: p.url, target: '_blank', rel: 'noopener', 'class': 'a4-btn a4-btn-small' }, [icon('link-external'), ' ' + t('openOnForge')])]));
+                function review(event) {
+                    api('forgeReview', { repository: repo.value, number: number, event: event, body: box.value }).then(function (x) {
+                        log(t('reviewed', { number: number, state: x.state }), 'ok');
+                        announce(t('reviewed', { number: number, state: x.state }));
+                        pullDetail(number);
+                    }).catch(failed);
+                }
             }).catch(function (err) { clear(host); failed(err); });
         }
         function proposeForm() {
@@ -1959,6 +2195,12 @@
     function createEditor(monaco) {
         state.monaco = monaco;
         if (!monaco) {
+            if (state.cmMode && window.ExpCM) {
+                ui.cmHost = el('div', { 'class': 'a4-code-cm' });
+                ui.editorHost.appendChild(ui.cmHost);
+                log(t('touchMode'));
+                return;
+            }
             ui.plain = el('textarea', { 'class': 'a4-code-plain', spellcheck: 'false', 'aria-label': t('workspace') });
             ui.plain.addEventListener('input', function () { var tab = activeTab(); if (tab) { tab.plainText = ui.plain.value; changed(tab); } });
             ui.editorHost.appendChild(ui.plain);
@@ -1968,6 +2210,16 @@
         defineThemes(monaco);
         registerTpl(monaco);
         state.editor = monaco.editor.create(ui.editorHost, editorOptions());
+        // Monaco lays out again only when its box really changes size (a banner shown, a panel resized), on the
+        // next frame, instead of a forced layout of the whole page on every tab switch
+        if (window.ResizeObserver) {
+            var layoutFrame = 0;
+            state.resizer = new ResizeObserver(function () {
+                if (layoutFrame) { return; }
+                layoutFrame = window.requestAnimationFrame(function () { layoutFrame = 0; if (state.editor) { state.editor.layout(); } });
+            });
+            state.resizer.observe(ui.editorHost);
+        }
         state.editor.onDidChangeCursorPosition(function (e) {
             ui.statusPos.textContent = t('line', { line: e.position.lineNumber, col: e.position.column });
         });
@@ -1982,6 +2234,7 @@
                 activeTab: activeTab,
                 editor: function () { return state.editor; },
                 siteAccess: function () { return state.siteAccess; },
+                phpactor: function () { return !!state.bootstrap.phpactor; },
                 setProblems: function (tab) { if (tab.path === state.active) { renderProblems(allProblems(tab)); } }
             });
         }
@@ -2030,7 +2283,11 @@
             return Promise.resolve(existing);
         }
         log(t('loading') + ' ' + path);
+        var t0 = window.performance ? performance.now() : 0;
         return api('open', { path: path, siteAccess: state.siteAccess }).then(function (file) {
+            var t1 = window.performance ? performance.now() : 0;
+            // measured to the first frame drawn with the file in it
+            window.requestAnimationFrame(function () { window.setTimeout(function () { if (window.performance) { window.ExpCodePerf.opens.push(Math.round(performance.now() - t0)); window.ExpCodePerf.server.push(Math.round(t1 - t0)); } }, 0); });
             if (file.binary) {
                 return openAsset(path);
             }
@@ -2097,7 +2354,7 @@
         if (prev && state.editor && prev.model) {
             prev.viewState = state.editor.saveViewState();
         }
-        if (prev && !state.editor) {
+        if (prev && !state.editor && ui.plain) {
             prev.plainText = ui.plain.value;
         }
         state.active = path;
@@ -2114,6 +2371,8 @@
                 if (tab.viewState) { state.editor.restoreViewState(tab.viewState); }
                 state.editor.updateOptions({ readOnly: !!tab.file.readOnly });
                 state.editor.focus();
+            } else if (ui.cmHost) {
+                cmShow(tab);
             } else {
                 ui.plain.value = tab.plainText;
                 ui.plain.readOnly = !!tab.file.readOnly;
@@ -2128,7 +2387,9 @@
         if (state.view === 'outline') {
             outlineView();
         }
-        fit();
+        if (!state.resizer) {
+            fit();
+        }
     }
 
     function renderTabs() {
@@ -2299,7 +2560,7 @@
             tab.drafted = false;
             tab.saved = tab.published;
             tab.baseHash = tab.file.hash;
-            if (tab.model) { tab.model.setValue(tab.published); } else { tab.plainText = tab.published; if (tab.path === state.active) { ui.plain.value = tab.published; } }
+            if (tab.model) { tab.model.setValue(tab.published); } else { tab.plainText = tab.published; if (tab.path === state.active) { if (ui.cmHost) { cmShow(tab); } else { ui.plain.value = tab.published; } } }
             tab.dirty = false;
             renderTabs();
             renderStatus();
@@ -2538,7 +2799,17 @@
         ['code.compare', 'compare', function () { compare(); }],
         ['code.reveal', 'reveal', function () { revealLine(); }],
         ['code.checkFile', 'checkFile', function () { var tab = activeTab(); if (tab && state.lang) { state.lang.check(tab).then(function () { showPanel('problems'); }); } }],
-        ['code.newOverride', 'newOverride', function () { var tab = activeTab(); var src = tab && tab.file && tab.file.overrides && tab.file.overrides[0] ? tab.file.overrides[0].source : ''; overrideWizard(src); }],
+        ['code.newOverride', 'newOverride', function () {
+            var tab = activeTab();
+            if (tab && !tab.virtual && tab.file && tab.file.design && !tab.file.overrides) {
+                api('overrides', { path: tab.path, siteAccess: state.siteAccess }).then(function (res) {
+                    tab.file.overrides = res.places;
+                    overrideWizard(res.places[0] ? res.places[0].source : '');
+                }).catch(failed);
+                return;
+            }
+            overrideWizard(tab && tab.file && tab.file.overrides && tab.file.overrides[0] ? tab.file.overrides[0].source : '');
+        }],
         ['editor.formatDocument', 'formatDocument', function () { if (state.editor) { state.editor.getAction('editor.action.formatDocument').run(); } }],
         ['editor.goToDefinition', 'goToDefinition', function () { if (state.editor) { state.editor.getAction('editor.action.revealDefinition').run(); } }],
         ['workbench.view.outline', 'outline', function () { showView('outline'); }],
@@ -2551,6 +2822,9 @@
         ['code.coedit', 'coeditStart', function () { toggleCoedit(); }],
         ['code.terminal', 'terminal', function () { openTerminal(); }],
         ['workbench.view.forge', 'forge', function () { showView('forge'); }],
+        ['workbench.view.ai', 'aiPanel', function () { showView('ai'); }],
+        ['code.logs', 'logs', function () { showLogs(); }],
+        ['workbench.contrastAAA', 'contrastAAA', function () { state.settings['workbench.contrast'] = state.settings['workbench.contrast'] === 'aaa' ? '' : 'aaa'; applySettings(); applyContrast(); }],
         ['code.openCodeServer', 'openCodeServer', function () { openCodeServer(); }],
         ['code.compareHead', 'compareHead', function () { var tab = activeTab(); if (tab && !tab.virtual) { diffHead(tab.path, 'M'); } }],
         ['code.timeline', 'timeline', function () { showView('outline'); }],
@@ -2748,7 +3022,10 @@
                 e.returnValue = '';
             }
         });
-        Promise.all([api('bootstrap'), loadMonaco()]).then(function (all) {
+        window.ExpCodePerf = { interactive: 0, opens: [], server: [] };
+        state.cmMode = touchMode();
+        var editorLib = state.cmMode ? (config.cm6 ? loadScript(config.cm6 + '/exp-cm6.js').then(function () { return null; }) : Promise.resolve(null)) : loadMonaco();
+        Promise.all([api('bootstrap'), editorLib]).then(function (all) {
             state.bootstrap = all[0];
             state.settings = Object.assign({}, all[0].settings);
             parseKeybindings();
@@ -2759,10 +3036,23 @@
             if (config.tableMissing) {
                 log('exp_code_draft: ./console exp:upgrade --apply', 'warn');
             }
+            loadContributions();
+            applyContrast();
+            if (state.bootstrap.ai) {
+                ui.activity.insertBefore(el('button', { type: 'button', 'class': 'a4-code-act', 'aria-pressed': 'false', 'data-view': 'ai', 'aria-label': t('aiPanel'),
+                    title: t('aiPanel'), onclick: function () { showView('ai'); } }, [icon('sparkle')]), ui.activity.querySelector('.a4-code-act-gap'));
+            }
             if (config.open) {
-                openFile(config.open);
+                openFile(config.open).then(function () {
+                    if (config.line && state.editor) {
+                        state.editor.revealLineInCenter(config.line);
+                        state.editor.setPosition({ lineNumber: config.line, column: 1 });
+                        state.editor.focus();
+                    }
+                });
             }
             root.setAttribute('aria-busy', 'false');
+            if (window.performance) { window.ExpCodePerf.interactive = Math.round(performance.now()); }
         }).catch(failed);
     }
 

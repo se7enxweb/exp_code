@@ -58,6 +58,17 @@ why it is off by default, limited to administrators and recorded.
 | 26 | Proxy limits | Many or slow connections. | At most 512 connections; 10 s for the first request; 32 KB for its head. Accepted: unlike the terminal, a code-server sign-in is not renewed with the web session; it lasts `SessionSeconds` (8 h by default). |
 | 27 | Installed tools | A tampered download. | Pinned versions with SHA-256 sums checked against the digests the forge publishes; a mismatch installs nothing; HTTPS only, also for redirects. |
 
+## Addendum: contributions, AI, Phpactor, logs (C7)
+
+| # | Area | Risk | Measure |
+|---|---|---|---|
+| 28 | Phpactor answers | **Found and fixed:** a hover on a class constant named like a secret (`const DB_PASSWORD = '...'`) showed its value, and the masking of files did not know PHP constants, `$name = '...'` or `->name = '...'`, so such a value in a PHP file also reached the browser when the file was opened. | The masking covers constants (also typed), variables and properties; hover text and completion details are masked like files; a definition in a secret file opens only with the secrets policy. Unit test `expCodeSecretsTest::testMasksPhpConstantsVariablesAndProperties`, probe of a real hover. |
+| 29 | Phpactor process | A language server reading the installation. | Runs as the web site's user, never root; one process per question with a 20 s limit, no indexer, no process left running; writes only its cache below `var/lib/phpactor/<version>/home`; it reads the editor's text, writes no file; secret files are refused before it starts. |
+| 30 | AI panel | Code or secrets leaving the installation. | Off by default (`[AiSettings] Ai=disabled`, and expai must be on); nothing is sent before "Ask"; code only when ticked; secret files refused (403); values masked again on the server; audit `system.code.ai.ask` with the size, not the text. Accepted: what is sent goes to the provider expai is configured for. |
+| 31 | Contribution scripts | A script added through settings runs in the administration. | Only `.js` files in an active extension's `design/*/javascript/` folder; anything else refused and reported. Accepted: a contribution runs with the signed-in user's rights, as every script of an installed extension does; installing an extension is the trust decision. Contributed edits go through drafts, policies and publish. |
+| 32 | Log entries | Log lines quoting settings, or naming files the user may not read. | Entries only for files inside the installation, never under `var/` or with `..`, and only those the user may read; messages masked like files; leading time and address fields stripped. |
+| 33 | Forge reviews | Approving a pull request in someone's name. | The git policy, a fresh "Verify it's you", audit `system.code.forge.review`; unknown review events refused before any request. |
+
 ## Not covered here
 
 - Windows: the terminal needs ConPTY, which this release does not implement; on Windows `exp:code:ws` serves

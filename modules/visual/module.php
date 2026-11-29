@@ -18,12 +18,14 @@ foreach ( $ViewList as $expCodeView => $expCodeDefinition )
     $ViewList[$expCodeView]['script'] = 'kernel_view.php';
 
 // The workbench; visual/code/<path> opens that file
+// The workbench; visual/code/<path>[/(line)/<n>] opens that file at that line, visual/code/(node)/<id> the template
+// that renders the node in full view (the entry points of the debug bar, the logs, the node in the administration)
 $ViewList['code'] = array(
     'script' => 'code.php',
     'functions' => array( 'read' ),
     'default_navigation_part' => 'ezvisualnavigationpart',
     'params' => array(),
-    'unordered_params' => array( 'siteaccess' => 'SiteAccess' ) );
+    'unordered_params' => array( 'siteaccess' => 'SiteAccess', 'line' => 'Line', 'node' => 'Node' ) );
 
 // The template list: the workbench with the Overrides view
 $ViewList['templatelist'] = array(
@@ -39,7 +41,7 @@ $ViewList['templateedit'] = array(
     'functions' => array( 'read' ),
     'default_navigation_part' => 'ezvisualnavigationpart',
     'params' => array(),
-    'unordered_params' => array( 'siteAccess' => 'SiteAccess' ) );
+    'unordered_params' => array( 'siteAccess' => 'SiteAccess', 'line' => 'Line' ) );
 
 // The JSON interface of the workbench (POST only)
 $ViewList['codeapi'] = array(

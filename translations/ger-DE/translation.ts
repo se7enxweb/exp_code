@@ -900,6 +900,74 @@
         <translation>code-server in neuem Fenster geöffnet (einmalig über den Proxy angemeldet)</translation>
     </message>
     <message>
+        <source>Touch mode: CodeMirror 6 (language features of the desktop editor are not available)</source>
+        <translation>Touch-Modus: CodeMirror 6 (die Sprachfunktionen des Desktop-Editors fehlen)</translation>
+    </message>
+    <message>
+        <source>AI assistant</source>
+        <translation>KI-Assistent</translation>
+    </message>
+    <message>
+        <source>The AI assistant is switched off (code.ini [AiSettings] Ai, and Exponential Intelligence).</source>
+        <translation>Der KI-Assistent ist ausgeschaltet (code.ini [AiSettings] Ai und Exponential Intelligence).</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <translation>Antwort</translation>
+    </message>
+    <message>
+        <source>Insert at the cursor</source>
+        <translation>Am Cursor einfügen</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <translation>Fragen</translation>
+    </message>
+    <message>
+        <source>Nothing is sent until you press Ask; the selection or the open file only when ticked; secret values are masked and files with secrets never sent.</source>
+        <translation>Nichts wird gesendet, bevor Sie auf Fragen drücken; die Auswahl oder die offene Datei nur, wenn angekreuzt; geheime Werte sind maskiert, Dateien mit Geheimnissen werden nie gesendet.</translation>
+    </message>
+    <message>
+        <source>Your question</source>
+        <translation>Ihre Frage</translation>
+    </message>
+    <message>
+        <source>Send the selection</source>
+        <translation>Die Auswahl senden</translation>
+    </message>
+    <message>
+        <source>Send the open file</source>
+        <translation>Die offene Datei senden</translation>
+    </message>
+    <message>
+        <source>The AI answered (%bytes characters of code sent)</source>
+        <translation>Die KI hat geantwortet (%bytes Zeichen Code gesendet)</translation>
+    </message>
+    <message>
+        <source>Logs</source>
+        <translation>Protokolle</translation>
+    </message>
+    <message>
+        <source>No log line names a file of the workspace.</source>
+        <translation>Keine Protokollzeile nennt eine Datei des Arbeitsbereichs.</translation>
+    </message>
+    <message>
+        <source>High contrast (AAA)</source>
+        <translation>Hoher Kontrast (AAA)</translation>
+    </message>
+    <message>
+        <source>Approve</source>
+        <translation>Genehmigen</translation>
+    </message>
+    <message>
+        <source>Request changes</source>
+        <translation>Änderungen anfordern</translation>
+    </message>
+    <message>
+        <source>Review of #%number: %state</source>
+        <translation>Review von #%number: %state</translation>
+    </message>
+    <message>
         <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
         <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
     </message>
@@ -1180,6 +1248,46 @@
         <translation>Unbekannter Forge-Typ.</translation>
     </message>
     <message>
+        <source>Files with secrets are never sent to the AI.</source>
+        <translation>Dateien mit Geheimnissen werden nie an die KI gesendet.</translation>
+    </message>
+    <message>
+        <source>The AI panel is switched off (code.ini [AiSettings] Ai).</source>
+        <translation>Der KI-Bereich ist ausgeschaltet (code.ini [AiSettings] Ai).</translation>
+    </message>
+    <message>
+        <source>The AI panel needs the extension expai.</source>
+        <translation>Der KI-Bereich braucht die Erweiterung expai.</translation>
+    </message>
+    <message>
+        <source>Exponential Intelligence is switched off.</source>
+        <translation>Exponential Intelligence ist ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>Ask a question.</source>
+        <translation>Stellen Sie eine Frage.</translation>
+    </message>
+    <message>
+        <source>The AI did not answer: %error</source>
+        <translation>Die KI hat nicht geantwortet: %error</translation>
+    </message>
+    <message>
+        <source>Phpactor is not installed: ./console exp:code:install phpactor --apply</source>
+        <translation>Phpactor ist nicht installiert: ./console exp:code:install phpactor --apply</translation>
+    </message>
+    <message>
+        <source>Phpactor could not start.</source>
+        <translation>Phpactor konnte nicht starten.</translation>
+    </message>
+    <message>
+        <source>Phpactor did not answer in time.</source>
+        <translation>Phpactor hat nicht rechtzeitig geantwortet.</translation>
+    </message>
+    <message>
+        <source>Unknown review.</source>
+        <translation>Unbekanntes Review.</translation>
+    </message>
+    <message>
         <source>Nothing to publish.</source>
         <translation>Nichts zu veröffentlichen.</translation>
     </message>
@@ -1246,6 +1354,22 @@
     <message>
         <source>The backup is not one of this file.</source>
         <translation>Die Sicherung gehört nicht zu dieser Datei.</translation>
+    </message>
+    <message>
+        <source>Templates</source>
+        <translation>Templates</translation>
+    </message>
+    <message>
+        <source>Open the templates that render this node in Exponential Code</source>
+        <translation>Die Templates, die diesen Knoten darstellen, in Exponential Code öffnen</translation>
+    </message>
+    <message>
+        <source>The full view of "%name" (%class) is rendered by the template that wins in the design chain of a siteaccess.</source>
+        <translation>Die Vollansicht von "%name" (%class) stellt das Template dar, das sich in der Design-Kette eines Siteaccess durchsetzt.</translation>
+    </message>
+    <message>
+        <source>Open the template on %siteaccess</source>
+        <translation>Das Template auf %siteaccess öffnen</translation>
     </message>
 </context>
 </TS>
