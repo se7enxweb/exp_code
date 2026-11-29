@@ -54,6 +54,7 @@ class Code extends \Exponential\Runnable\ModuleView
             'base' => self::url( '/visual/code' ),
             'token' => \expCodeApi::token(),
             'monaco' => $assets['monaco'],
+            'monacoWorkers' => self::monacoWorkers( $assets['monaco'] ),
             'codicons' => $assets['codicons'],
             'collab' => $assets['collab'],
             'xterm' => $assets['xterm'],
@@ -93,6 +94,27 @@ class Code extends \Exponential\Runnable\ModuleView
      *
      * @return array monaco, codicons ("" when missing)
      */
+    /**
+     * The same-origin addresses of Monaco's worker scripts (min/vs/assets/<kind>.worker-<hash>.js), so the workers start
+     * from the site itself: Monaco's own way wraps them in a blob: address, which a Content Security Policy with
+     * worker-src 'self' refuses.
+     *
+     * @param string $monacoUrl the address of min/vs
+     * @return array kind (editor, css, html, json, ts) => address
+     */
+    public static function monacoWorkers( $monacoUrl )
+    {
+        $out = array();
+        if ( $monacoUrl === '' )
+            return $out;
+        $wwwDir = \eZSys::wwwDir();
+        $dir = \eZSys::rootDir() . '/' . ltrim( $wwwDir !== '' && strpos( $monacoUrl, $wwwDir ) === 0 ? substr( $monacoUrl, strlen( $wwwDir ) ) : $monacoUrl, '/' ) . '/assets';
+        foreach ( (array)glob( $dir . '/*.worker-*.js' ) as $file )
+            if ( preg_match( '/^(editor|css|html|json|ts)\.worker-[A-Za-z0-9_\-]+\.js$/', basename( $file ), $m ) )
+                $out[$m[1]] = $monacoUrl . '/assets/' . basename( $file );
+        return $out;
+    }
+
     public static function assetsBase()
     {
         $found = array( 'monaco' => '', 'codicons' => '', 'collab' => '', 'xterm' => '', 'fit' => '', 'cm6' => '' );

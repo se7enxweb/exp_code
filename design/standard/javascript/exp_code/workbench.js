@@ -2161,6 +2161,48 @@
                     cfg['vs/nls'] = { availableLanguages: { '*': langs[code] } };
                 }
                 window.require.config(cfg);
+                // workers from the site's own addresses (a Content Security Policy with worker-src 'self' refuses
+                // Monaco's blob: workers)
+                var workers = config.monacoWorkers || {};
+                if (workers.editor) {
+                    var NativeWorker = window.Worker;
+                    var NativeBlob = window.Blob;
+                    var nativeObjectUrl = URL.createObjectURL;
+                    var blobText = {};
+                    var workerOf = function (label) {
+                        var kind = label === 'json' ? 'json' : /^(css|scss|less)$/.test(label) ? 'css' : /^(html|handlebars|razor)$/.test(label) ? 'html'
+                            : /^(typescript|javascript)$/.test(label) ? 'ts' : /^(editor|css|html|json|ts)$/.test(label) ? label : 'editor';
+                        return new NativeWorker(workers[kind] || workers.editor, { name: label });
+                    };
+                    window.MonacoEnvironment = { getWorker: function (id, label) { return workerOf(label); } };
+                    // Monaco starts its workers from a blob: bootstrap that names the worker's file
+                    // (.../assets/<kind>.worker-<hash>.js); the text of such a blob is kept, and a worker asked for it
+                    // starts that same-origin file instead
+                    window.Blob = function (parts, options) {
+                        var b = new NativeBlob(parts, options);
+                        if (parts && parts.length && typeof parts[0] === 'string') {
+                            b.expCodeText = parts.join('');
+                        }
+                        return b;
+                    };
+                    window.Blob.prototype = NativeBlob.prototype;
+                    URL.createObjectURL = function (obj) {
+                        var url = nativeObjectUrl.call(URL, obj);
+                        if (obj && obj.expCodeText) {
+                            blobText[url] = obj.expCodeText;
+                        }
+                        return url;
+                    };
+                    window.Worker = function (url, options) {
+                        var text = blobText[String(url)];
+                        if (text !== undefined) {
+                            var m = /assets\/(editor|css|html|json|ts)\.worker-/.exec(text);
+                            return workerOf(m ? m[1] : (options && options.name) || '');
+                        }
+                        return new NativeWorker(url, options);
+                    };
+                    window.Worker.prototype = NativeWorker.prototype;
+                }
                 window.require(['vs/editor/editor.main'], function () { resolve(window.monaco); }, function () { resolve(null); });
             };
             script.onerror = function () { resolve(null); };
