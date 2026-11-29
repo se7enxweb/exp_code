@@ -1082,3 +1082,8 @@ html.a4-code-focus body {
   padding: 0;
   list-style: none;
 }
+
+/* hidden means hidden, also for components that set their own display (a4-btn) */
+.a4-code [hidden] {
+  display: none !important;
+}
