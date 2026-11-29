@@ -129,6 +129,50 @@ Writing settings needs the publish policy for the whole installation; the Design
 Known limit: an address that ends in `.php` (`visual/templateedit/settings/....ini.append.php`) does not reach the
 workbench (the web server's rules refuse it); open such files with Go to file (Ctrl+P) or the explorer.
 
+## Preview, compare and design tools
+
+### The draft preview
+
+"Preview" in the status bar (Ctrl+K V) opens a pane beside the editor that shows a page of any siteaccess **with your
+template drafts**, while the site itself keeps the published templates.
+
+- Choose the node (a node id, a URL alias or an address), the siteaccess and the language; "Open in a new window"
+  opens the same preview on its own.
+- The preview address carries a signed token (HMAC-SHA256 with the installation's key in `var/<site>/exp_code`) that
+  names you, the siteaccess, the language and the node and expires after 15 minutes. The view
+  `visual/codepreviewrender/<token>` (listed in `PolicyOmitList[]`; the token is the permission) renders the node as
+  `content/view/full` does. What the page shows is decided by the visitor's own permissions; the token only brings
+  your drafts.
+- For that request template caching and compiling, the content view cache and the cache blocks are off, and your
+  drafts are written to a folder of their own (`var/<site>/cache/exp_code/preview/<user>`): nothing of the preview can
+  reach the site's caches.
+- **Widths**: full, desktop (1280), tablet (768) and phone (375, in a frame). **Color mode**: as the site, light or
+  dark (for designs that follow `data-a4-theme` / `data-theme`).
+- **Live reload**: every draft save reloads the preview.
+- **Inspect**: click an element of the preview and the template it comes from opens (the preview carries the
+  template system's `START: including template` comments). Inspect needs the siteaccess on the host of the
+  administration (URI matching); on another host the preview still works without it.
+
+### Compare with the overridden template
+
+For an override template, "Compare with the overridden template" opens the base template (left) beside it (right)
+for the siteaccess of the status bar. When the base changed since the override was made (the override's first commit,
+else its file time), the commits and the diff of the base since then are listed.
+
+### Images and fonts
+
+Images and fonts open in a viewer tab: type, size, dimensions, the image itself or a font sample, and the templates
+and stylesheets that name the file. An SVG opens as text; "Show the SVG as an image" shows it (scripts removed).
+Images of content are edited with the image editor of the content edit form (expimageeditor); design images are
+replaced as files.
+
+### The token panel
+
+"Tokens" in the activity bar lists the colour tokens of a design stylesheet (default
+`design/admin4/stylesheets/components.css`) with their light and dark values, a colour picker for each literal value,
+and the contrast of the text tokens with `--a4-surface` (AA 4.5:1, AAA 7:1). A changed colour opens the stylesheet,
+changes that line and keeps it as a draft, so it can be previewed, compared and published like any other change.
+
 ## Overrides both ways
 
 - **From a file to its rules**: for a design file the Overrides view lists where it stands: the base template of a

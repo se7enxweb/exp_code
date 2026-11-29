@@ -70,6 +70,10 @@ class expCodeApi
             case 'overrideTargets': return array( 'targets' => expCodeOverrideWizard::targets(), 'keys' => expCodeOverrideWizard::KEYS );
             case 'overridePlan': return $this->overrideWizard( $request, false );
             case 'overrideApply': return $this->overrideWizard( $request, true );
+            case 'previewUrl': return $this->previewUrl( $request );
+            case 'assetInfo': return $this->assetInfo( $request );
+            case 'compareBase': return $this->compareBase( $request );
+            case 'tokens': return $this->tokens( $request );
         }
         throw new expCodeException( 400, 'Unknown action.' );
     }
@@ -369,6 +373,63 @@ class expCodeApi
         if ( eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'PublishReauth' ) === 'enabled' )
             $this->requireFresh();
         return $wizard->apply( $request, $this->access );
+    }
+
+    protected function previewUrl( array $request )
+    {
+        $node = expCodeOverrides::nodeOfUrl( isset( $request['node'] ) ? (string)$request['node'] : '' );
+        if ( !$node || !$node->canRead() )
+            throw new expCodeException( 404, 'No node found for this address.' );
+        $sa = isset( $request['siteAccess'] ) ? (string)$request['siteAccess'] : '';
+        if ( !in_array( $sa, expCodeOverrides::siteAccesses(), true ) )
+            throw new expCodeException( 400, 'Choose the siteaccess the rule is for.' );
+        $language = isset( $request['language'] ) && preg_match( '/^[a-z]{3}-[A-Z]{2}$/', (string)$request['language'] ) ? (string)$request['language'] : '';
+        $token = expCodePreview::token( $this->userID(), $sa, $language, (int)$node->attribute( 'node_id' ) );
+        $languages = array();
+        foreach ( (array)eZContentLanguage::fetchList() as $l )
+            $languages[] = (string)$l->attribute( 'locale' );
+        return array( 'url' => expCodePreview::url( $sa, $token ), 'node' => array( 'id' => (int)$node->attribute( 'node_id' ), 'name' => (string)$node->attribute( 'name' ) ),
+                      'expires' => time() + expCodePreview::TTL, 'languages' => $languages );
+    }
+
+    protected function assetInfo( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        if ( $this->secrets->isSecretFile( $path ) )
+            throw new expCodeException( 403, 'This file holds secrets; it needs the secrets policy.' );
+        $info = expCodeAssets::info( $this->workspace, $path );
+        $info['used'] = array_values( array_filter( $info['used'], function ( $u ) { return $this->access->allows( 'read', $u['path'] ); } ) );
+        return $info;
+    }
+
+    protected function compareBase( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $o = new expCodeOverrides( $this->siteAccess( $request ) );
+        $base = expCodeAssets::baseOf( $o, $path );
+        if ( !$base )
+            throw new expCodeException( 404, 'This file overrides no template on this siteaccess.' );
+        $bPath = expCodeWorkspace::normalize( $base['base'] );
+        if ( !$this->access->allows( 'read', $bPath ) )
+            throw new expCodeException( 403, 'You do not have access to this file.' );
+        $abs = $this->workspace->absolute( $bPath );
+        $base['content'] = is_file( $abs ) ? $this->secrets->mask( (string)file_get_contents( $abs ), $bPath )['text'] : '';
+        $base['upstream'] = expCodeAssets::upstream( $this->workspace, $path, $bPath );
+        return $base;
+    }
+
+    protected function tokens( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        if ( substr( $path, -4 ) !== '.css' )
+            throw new expCodeException( 400, 'Tokens are read from a stylesheet.' );
+        $abs = $this->workspace->absolute( $path );
+        if ( !is_file( $abs ) )
+            throw new expCodeException( 404, 'The file does not exist.' );
+        return array( 'path' => $path, 'tokens' => expCodeAssets::tokens( (string)file_get_contents( $abs ) ) );
     }
 
     protected function siteAccess( array $request )

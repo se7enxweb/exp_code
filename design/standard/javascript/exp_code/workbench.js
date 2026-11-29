@@ -162,7 +162,7 @@
         root.classList.add('is-ready');
         ui.live = el('div', { 'class': 'a4-sr-only', role: 'status', 'aria-live': 'polite' });
         ui.activity = el('div', { 'class': 'a4-code-activity', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': t('workspace') });
-        [['explorer', 'files', t('explorer')], ['outline', 'symbol-structure', t('outline')], ['overrides', 'layers', t('overrides')], ['drafts', 'git-pull-request-draft', t('drafts')]].forEach(function (v) {
+        [['explorer', 'files', t('explorer')], ['outline', 'symbol-structure', t('outline')], ['overrides', 'layers', t('overrides')], ['drafts', 'git-pull-request-draft', t('drafts')], ['tokens', 'symbol-color', t('tokens')]].forEach(function (v) {
             var b = el('button', { type: 'button', 'class': 'a4-code-act', 'aria-pressed': 'false', 'data-view': v[0], 'aria-label': v[2], title: v[2],
                 onclick: function () { showView(v[0]); } }, [icon(v[1])]);
             ui.activity.appendChild(b);
@@ -196,7 +196,11 @@
         ui.panelTabs.appendChild(el('button', { type: 'button', 'class': 'a4-code-icon-btn', 'aria-label': t('togglePanel'), title: t('togglePanel') + ' (Ctrl+J)',
             onclick: function () { togglePanel(); } }, [icon('close')]));
         ui.panel = el('section', { 'class': 'a4-code-panel', 'aria-label': t('output') }, [ui.panelTabs, ui.output, ui.problems]);
-        ui.main = el('div', { 'class': 'a4-code-main' }, [ui.tabs, ui.crumbs, ui.banner, ui.editorHost, ui.empty, ui.panel]);
+        ui.assetView = el('div', { 'class': 'a4-code-asset', hidden: true, tabindex: '0' });
+        ui.center = el('div', { 'class': 'a4-code-center' }, [ui.editorHost, ui.assetView, ui.empty]);
+        ui.previewPane = el('section', { 'class': 'a4-code-preview', hidden: true, 'aria-label': t('preview') });
+        ui.row = el('div', { 'class': 'a4-code-row-split' }, [ui.center, ui.previewPane]);
+        ui.main = el('div', { 'class': 'a4-code-main' }, [ui.tabs, ui.crumbs, ui.banner, ui.row, ui.panel]);
 
         ui.statusPath = el('span', { 'class': 'a4-code-st' });
         ui.statusDraft = el('span', { 'class': 'a4-code-st' });
@@ -206,11 +210,13 @@
             onchange: function () { state.siteAccess = ui.saSelect.value; refreshOverrides(); } });
         ui.publishBtn = el('button', { type: 'button', 'class': 'a4-code-st-btn', disabled: true, onclick: function () { publishDialog(); } },
             [icon('cloud-upload'), ' ' + t('publish')]);
+        ui.previewBtn = el('button', { type: 'button', 'class': 'a4-code-st-btn', 'aria-pressed': 'false', title: t('preview') + ' (Ctrl+K V)',
+            onclick: function () { togglePreview(); } }, [icon('open-preview'), ' ' + t('preview')]);
         ui.focusBtn = el('button', { type: 'button', 'class': 'a4-code-st-btn', 'aria-pressed': 'false', title: t('focusMode') + ' (Ctrl+K Z)',
             onclick: function () { toggleFocus(); } }, [icon('screen-full'), ' ' + t('focusMode')]);
         ui.status = el('footer', { 'class': 'a4-code-status' }, [
             ui.statusPath, ui.statusDraft, el('span', { 'class': 'a4-code-st-gap' }), ui.statusPos, ui.statusLang,
-            el('label', { 'class': 'a4-code-st' }, [icon('globe'), ' ', ui.saSelect]), ui.publishBtn, ui.focusBtn]);
+            el('label', { 'class': 'a4-code-st' }, [icon('globe'), ' ', ui.saSelect]), ui.publishBtn, ui.previewBtn, ui.focusBtn]);
 
         ui.body = el('div', { 'class': 'a4-code-body' }, [ui.activity, ui.side, ui.sash, ui.main]);
         root.appendChild(ui.live);
@@ -338,6 +344,8 @@
             draftsView();
         } else if (view === 'outline') {
             outlineView();
+        } else if (view === 'tokens') {
+            tokensView();
         }
     }
 
@@ -726,6 +734,335 @@
         }).catch(failed);
     }
 
+    // ------------------------------------------------------------ C3: preview, compare with overridden, assets, tokens
+
+    var preview = { open: false, url: '', node: '', live: true, inspect: false, theme: '' };
+
+    function togglePreview() {
+        preview.open = !preview.open;
+        ui.previewPane.hidden = !preview.open;
+        ui.previewBtn.setAttribute('aria-pressed', preview.open ? 'true' : 'false');
+        root.classList.toggle('has-preview', preview.open);
+        if (preview.open && !ui.previewFrame) {
+            buildPreview();
+        }
+        fit();
+    }
+
+    function buildPreview() {
+        var node = el('input', { id: 'a4-code-pv-node', type: 'text', 'class': 'a4-code-input', value: preview.node || '2', 'aria-label': t('previewNode') });
+        var sa = el('select', { 'class': 'a4-code-input', 'aria-label': t('siteAccess') },
+            state.bootstrap.siteAccesses.map(function (x) { return el('option', { value: x, text: x }); }));
+        sa.value = state.bootstrap.siteAccesses.indexOf('site') >= 0 ? 'site' : state.bootstrap.siteAccesses[0];
+        var lang = el('select', { 'class': 'a4-code-input', 'aria-label': t('language') }, [el('option', { value: '', text: t('siteLanguage') })]);
+        var width = el('select', { 'class': 'a4-code-input', 'aria-label': t('previewWidth') }, [['full', t('widthFull')], ['1280', t('widthDesktop')],
+            ['768', t('widthTablet')], ['375', t('widthPhone')]].map(function (w) { return el('option', { value: w[0], text: w[1] }); }));
+        var theme = el('select', { 'class': 'a4-code-input', 'aria-label': t('previewTheme') }, [['', t('themeSite')], ['light', t('themeLight')], ['dark', t('themeDark')]]
+            .map(function (w) { return el('option', { value: w[0], text: w[1] }); }));
+        var live = el('input', { type: 'checkbox', id: 'a4-code-pv-live', checked: true });
+        var inspect = el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', 'aria-pressed': 'false', title: t('inspectHint') }, [icon('inspect'), ' ' + t('inspect')]);
+        var go = el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-btn-primary' }, [t('previewShow')]);
+        ui.previewNewWin = el('a', { 'class': 'a4-btn a4-btn-small', href: '#', target: '_blank', rel: 'noopener', hidden: true }, [icon('link-external'), ' ' + t('openWindow')]);
+        ui.previewFrame = el('iframe', { 'class': 'a4-code-preview-frame', title: t('preview'), src: 'about:blank' });
+        ui.previewStage = el('div', { 'class': 'a4-code-preview-stage', 'data-width': 'full', tabindex: '0', role: 'region', 'aria-label': t('preview') }, [ui.previewFrame]);
+        ui.previewPane.appendChild(el('div', { 'class': 'a4-code-preview-bar' }, [node, sa, lang, width, theme,
+            el('label', { 'class': 'a4-code-check', 'for': 'a4-code-pv-live' }, [live, ' ' + t('liveReload')]), inspect, go, ui.previewNewWin]));
+        ui.previewPane.appendChild(ui.previewStage);
+        function load() {
+            preview.node = node.value;
+            api('previewUrl', { node: node.value, siteAccess: sa.value, language: lang.value }).then(function (r) {
+                preview.url = r.url;
+                ui.previewNewWin.href = r.url;
+                ui.previewNewWin.hidden = false;
+                if (lang.options.length === 1) {
+                    r.languages.forEach(function (l) { lang.appendChild(el('option', { value: l, text: l })); });
+                }
+                ui.previewFrame.src = r.url;
+                log(t('previewOf', { name: r.node.name, sa: sa.value }));
+            }).catch(failed);
+        }
+        go.addEventListener('click', load);
+        node.addEventListener('keydown', function (e) { if (e.key === 'Enter') { load(); } });
+        lang.addEventListener('change', load);
+        sa.addEventListener('change', load);
+        width.addEventListener('change', function () { ui.previewStage.setAttribute('data-width', width.value); });
+        theme.addEventListener('change', function () { preview.theme = theme.value; applyPreviewTheme(); });
+        live.addEventListener('change', function () { preview.live = live.checked; });
+        inspect.addEventListener('click', function () {
+            preview.inspect = !preview.inspect;
+            inspect.setAttribute('aria-pressed', preview.inspect ? 'true' : 'false');
+            announce(t('inspect') + (preview.inspect ? ' +' : ' -'));
+        });
+        ui.previewFrame.addEventListener('load', function () { applyPreviewTheme(); hookInspect(); });
+        load();
+    }
+
+    function previewReload() {
+        if (preview.open && preview.live && preview.url && ui.previewFrame) {
+            window.clearTimeout(preview.timer);
+            preview.timer = window.setTimeout(function () {
+                try { ui.previewFrame.contentWindow.location.reload(); } catch (e) { ui.previewFrame.src = preview.url; }
+            }, 300);
+        }
+    }
+
+    function previewDoc() {
+        try {
+            return ui.previewFrame.contentDocument;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function applyPreviewTheme() {
+        var doc = previewDoc();
+        if (!doc || !doc.documentElement) {
+            return;
+        }
+        if (preview.theme) {
+            doc.documentElement.setAttribute('data-a4-theme', preview.theme);
+            doc.documentElement.setAttribute('data-theme', preview.theme);
+            doc.documentElement.style.colorScheme = preview.theme;
+        } else {
+            doc.documentElement.style.colorScheme = '';
+        }
+    }
+
+    // the template a node of the preview comes from: the innermost START/STOP debug comment pair around it
+    function templateOf(doc, node) {
+        var walker = doc.createTreeWalker(doc, NodeFilter.SHOW_COMMENT);
+        var stack = [];
+        var c;
+        while ((c = walker.nextNode())) {
+            if (!(c.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+                break;
+            }
+            var m = /^\s*(START|STOP): including template: (\S+)/.exec(c.nodeValue);
+            if (m && m[1] === 'START') {
+                stack.push(m[2]);
+            } else if (m && stack.length) {
+                stack.pop();
+            }
+        }
+        return stack.length ? stack[stack.length - 1] : null;
+    }
+
+    function hookInspect() {
+        var doc = previewDoc();
+        if (!doc) {
+            log(t('inspectCrossOrigin'), 'warn');
+            return;
+        }
+        var ring = getComputedStyle(document.documentElement).getPropertyValue('--a4-ring').trim();
+        var last = null;
+        doc.addEventListener('mouseover', function (e) {
+            if (!preview.inspect) { return; }
+            if (last) { last.style.outline = ''; }
+            last = e.target;
+            last.style.outline = '2px solid ' + (ring || 'currentColor');
+        }, true);
+        doc.addEventListener('mouseout', function () { if (last) { last.style.outline = ''; } }, true);
+        doc.addEventListener('click', function (e) {
+            if (!preview.inspect) { return; }
+            e.preventDefault();
+            e.stopPropagation();
+            var file = templateOf(doc, e.target);
+            if (!file) {
+                log(t('inspectNone'), 'warn');
+                return;
+            }
+            file = file.replace(/^\.\//, '');
+            log(t('inspectFound', { file: file }));
+            openFile(file);
+        }, true);
+    }
+
+    function compareOverridden() {
+        var tab = activeTab();
+        if (!tab || tab.virtual || !tab.model) {
+            return;
+        }
+        api('compareBase', { path: tab.path, siteAccess: state.siteAccess }).then(function (r) {
+            compare(undefined, r.content);
+            log(t('comparedWith', { base: r.base, source: r.source }));
+            var u = r.upstream || {};
+            if (u.baseChanged) {
+                var body = [el('p', { text: t('upstreamChanged', { count: (u.commits || []).length, since: (u.since || '').substring(0, 10), how: u.how }) })];
+                var list = el('ul', { 'class': 'a4-code-list' });
+                (u.commits || []).forEach(function (c) { list.appendChild(el('li', { 'class': 'a4-code-note', text: c.hash + ' ' + c.date.substring(0, 10) + ' ' + c.author + ': ' + c.subject })); });
+                body.push(list);
+                if (u.diff) {
+                    body.push(el('pre', { 'class': 'a4-code-diff', text: u.diff }));
+                }
+                modal(t('upstreamTitle', { base: r.base }), body, []);
+            } else {
+                log(u.since ? t('upstreamNone', { since: u.since.substring(0, 10), how: u.how }) : t('upstreamUnknown'));
+            }
+        }).catch(failed);
+    }
+
+    function openAsset(path, asImage) {
+        return api('assetInfo', { path: path }).then(function (info) {
+            var name = path + (asImage ? ' (image)' : '');
+            var existing = state.tabs.filter(function (x) { return x.path === name; })[0];
+            if (existing) {
+                activate(name);
+                return existing;
+            }
+            var tab = { path: name, realPath: path, name: basename(path), asset: info, virtual: 'asset',
+                file: { readOnly: true, language: info.type, canPublish: false }, published: '', saved: '', dirty: false, drafted: false };
+            state.tabs.push(tab);
+            activate(name);
+            return tab;
+        }).catch(failed);
+    }
+
+    function formatBytes(n) {
+        return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+    }
+
+    function renderAsset(tab) {
+        var a = tab.asset;
+        clear(ui.assetView);
+        var meta = [a.type, formatBytes(a.size)];
+        if (a.width) {
+            meta.push(a.width + ' x ' + a.height + ' px');
+        }
+        ui.assetView.appendChild(el('h2', { 'class': 'a4-code-h3', text: tab.realPath }));
+        ui.assetView.appendChild(el('p', { 'class': 'a4-code-note', text: meta.join(' - ') }));
+        if (a.kind === 'image' && a.data) {
+            ui.assetView.appendChild(el('div', { 'class': 'a4-code-asset-stage' }, [el('img', { src: 'data:' + a.type + ';base64,' + a.data, alt: tab.name, 'class': 'a4-code-asset-img' })]));
+        } else if (a.kind === 'font' && a.data && window.FontFace) {
+            var family = 'expcode-' + tab.name.replace(/[^a-z0-9]/gi, '');
+            var bytes = Uint8Array.from(atob(a.data), function (ch) { return ch.charCodeAt(0); });
+            new FontFace(family, bytes.buffer).load().then(function (face) {
+                document.fonts.add(face);
+                var sample = el('div', { 'class': 'a4-code-font-sample' });
+                sample.style.fontFamily = family;
+                ['The quick brown fox jumps over the lazy dog', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789'].forEach(function (line) {
+                    sample.appendChild(el('p', { text: line }));
+                });
+                ui.assetView.insertBefore(sample, ui.assetView.children[2] || null);
+            }).catch(function () { ui.assetView.appendChild(el('p', { 'class': 'a4-code-note', text: t('readOnlyBinary') })); });
+        } else {
+            ui.assetView.appendChild(el('p', { 'class': 'a4-code-note', text: t('readOnlyBinary') }));
+        }
+        ui.assetView.appendChild(el('h3', { 'class': 'a4-code-h3', text: t('whereUsed') + ' (' + a.used.length + ')' }));
+        var ul = el('ul', { 'class': 'a4-code-list' });
+        a.used.forEach(function (u) {
+            ul.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn', title: u.text, onclick: function () {
+                openFile(u.path).then(function () { if (state.editor) { state.editor.revealLineInCenter(u.line); } });
+            } }, [icon('references'), el('span', { 'class': 'a4-code-name', text: u.path + ':' + u.line })])]));
+        });
+        ui.assetView.appendChild(ul);
+        ui.assetView.appendChild(el('p', { 'class': 'a4-code-note', text: t('imageEditorNote') }));
+    }
+
+    // Tokens: the light and dark values of a design's tokens, color pickers, contrast checks; edits go into a draft
+    var FG = ['--a4-ink', '--a4-muted', '--a4-accent-text', '--a4-bad', '--a4-ok', '--a4-warn', '--a4-info'];
+
+    function parseColor(v) {
+        if (!v) { return null; }
+        var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim());
+        if (m) {
+            var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+            return [parseInt(h.substring(0, 2), 16), parseInt(h.substring(2, 4), 16), parseInt(h.substring(4, 6), 16)];
+        }
+        m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(v.trim());
+        return m ? [+m[1], +m[2], +m[3]] : null;
+    }
+
+    function luminance(c) {
+        var a = c.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+    }
+
+    function contrastRatio(a, b) {
+        var l1 = luminance(a);
+        var l2 = luminance(b);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function contrastBadge(ratio) {
+        var level = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : t('contrastFail');
+        return el('span', { 'class': 'a4-tag ' + (ratio < 4.5 ? 'is-bad' : ratio >= 7 ? 'is-ok' : 'is-info'), text: ratio.toFixed(2) + ' ' + level });
+    }
+
+    function resolveToken(tokens, value, mode, depth) {
+        var m = /^var\(\s*(--[\w-]+)/.exec(value || '');
+        if (m && tokens[m[1]] && (depth || 0) < 5) {
+            return resolveToken(tokens, tokens[m[1]][mode] || tokens[m[1]].light, mode, (depth || 0) + 1);
+        }
+        return value;
+    }
+
+    function tokensView() {
+        ui.sideTitle.textContent = t('tokens');
+        var path = el('input', { id: 'a4-code-tk-file', type: 'text', 'class': 'a4-code-input', value: state.tokenFile || 'design/admin4/stylesheets/components.css' });
+        var load = el('button', { type: 'button', 'class': 'a4-btn a4-btn-small' }, [t('refresh')]);
+        var host = el('div', {});
+        ui.sideBody.appendChild(el('div', { 'class': 'a4-code-field' }, [el('label', { 'class': 'a4-code-label', 'for': 'a4-code-tk-file', text: t('tokenFile') }), path, load]));
+        ui.sideBody.appendChild(host);
+        function render() {
+            state.tokenFile = path.value;
+            clear(host);
+            api('tokens', { path: path.value }).then(function (r) {
+                var tokens = r.tokens;
+                var surface = tokens['--a4-surface'] || {};
+                var bg = { light: parseColor(resolveToken(tokens, surface.light, 'light')), dark: parseColor(resolveToken(tokens, surface.dark, 'dark')) };
+                var list = el('ul', { 'class': 'a4-code-tokens', 'aria-label': t('tokens') });
+                Object.keys(tokens).forEach(function (name) {
+                    var tk = tokens[name];
+                    if (!parseColor(resolveToken(tokens, tk.light, 'light')) && !parseColor(resolveToken(tokens, tk.dark, 'dark'))) {
+                        return;
+                    }
+                    var row = el('li', { 'class': 'a4-code-token' }, [el('code', { 'class': 'a4-code-token-name', text: name })]);
+                    ['light', 'dark'].forEach(function (mode) {
+                        var raw = tk[mode];
+                        var c = parseColor(resolveToken(tokens, raw, mode));
+                        var cell = el('div', { 'class': 'a4-code-token-cell' }, [el('span', { 'class': 'a4-code-label', text: mode === 'light' ? t('themeLight') : t('themeDark') })]);
+                        if (raw && c && /^#[0-9a-f]{3,6}$/i.test(raw.trim())) {
+                            var hex = '#' + c.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                            var picker = el('input', { type: 'color', value: hex, 'aria-label': name + ' ' + (mode === 'light' ? t('themeLight') : t('themeDark')) });
+                            picker.addEventListener('change', function () { editToken(path.value, tk[mode + 'Line'], name, picker.value); });
+                            cell.appendChild(picker);
+                        }
+                        cell.appendChild(el('span', { 'class': 'a4-code-token-value', text: raw || '-' }));
+                        if (c && FG.indexOf(name) >= 0 && bg[mode]) {
+                            cell.appendChild(contrastBadge(contrastRatio(c, bg[mode])));
+                        }
+                        row.appendChild(cell);
+                    });
+                    list.appendChild(row);
+                });
+                host.appendChild(el('p', { 'class': 'a4-code-note', text: t('tokensNote') }));
+                host.appendChild(list);
+            }).catch(failed);
+        }
+        load.addEventListener('click', render);
+        render();
+    }
+
+    function editToken(file, line, name, value) {
+        if (!line) {
+            return;
+        }
+        openFile(file).then(function (tab) {
+            if (!tab || !tab.model || tab.file.readOnly) {
+                announce(t('readOnly'));
+                return;
+            }
+            var text = tab.model.getLineContent(line);
+            var updated = text.replace(new RegExp('(' + name.replace(/-/g, '\\-') + '\\s*:\\s*)([^;]+)'), '$1' + value);
+            if (updated === text) {
+                return;
+            }
+            tab.model.pushEditOperations([], [{ range: new state.monaco.Range(line, 1, line, text.length + 1), text: updated }], function () { return null; });
+            state.editor.revealLineInCenter(line);
+            saveDraft(tab).then(function () { log(t('tokenChanged', { name: name, value: value })); showView('tokens'); });
+        });
+    }
+
     function draftsView() {
         ui.sideTitle.textContent = t('drafts');
         ui.sideTools.appendChild(el('button', { type: 'button', 'class': 'a4-code-icon-btn', 'aria-label': t('refresh'), title: t('refresh'),
@@ -979,8 +1316,7 @@
         log(t('loading') + ' ' + path);
         return api('open', { path: path, siteAccess: state.siteAccess }).then(function (file) {
             if (file.binary) {
-                log(path + ': ' + t('readOnlyBinary'), 'warn');
-                return null;
+                return openAsset(path);
             }
             var draft = file.draft;
             var text = draft ? draft.content : file.content;
@@ -1048,8 +1384,11 @@
         var tab = activeTab();
         closeDiff();
         ui.empty.hidden = !!tab;
-        ui.editorHost.hidden = !tab;
-        if (tab) {
+        ui.editorHost.hidden = !tab || !!tab.asset;
+        ui.assetView.hidden = !tab || !tab.asset;
+        if (tab && tab.asset) {
+            renderAsset(tab);
+        } else if (tab) {
             if (state.editor) {
                 state.editor.setModel(tab.model);
                 if (tab.viewState) { state.editor.restoreViewState(tab.viewState); }
@@ -1080,7 +1419,7 @@
                 onclick: function (e) { e.stopPropagation(); closeTab(tab.path); } }, [icon(tab.dirty ? 'circle-filled' : 'close')]);
             var label = el('button', { type: 'button', 'class': 'a4-code-tab-btn', 'aria-current': on ? 'true' : null,
                 title: tab.path + (tab.dirty ? ' (' + t('unsaved') + ')' : tab.drafted ? ' (' + t('hasDraft') + ')' : '') }, [
-                icon(tab.virtual ? 'settings-gear' : tab.file && tab.file.secretFile ? 'lock' : 'file'),
+                icon(tab.asset ? 'file-media' : tab.virtual ? 'settings-gear' : tab.file && tab.file.secretFile ? 'lock' : 'file'),
                 el('span', { 'class': 'a4-code-tab-name', text: tab.name }),
                 tab.drafted && !tab.dirty ? el('span', { 'class': 'a4-code-mark', text: 'D', 'aria-label': t('drafted') }) : null,
                 tab.dirty ? el('span', { 'class': 'a4-sr-only', text: t('dirtyMark') }) : null]);
@@ -1169,6 +1508,9 @@
         if (!tab) {
             return Promise.resolve();
         }
+        if (tab.virtual === 'asset') {
+            return Promise.resolve();
+        }
         if (tab.virtual) {
             return saveUserFile(tab);
         }
@@ -1188,6 +1530,7 @@
             tab.saved = text;
             tab.drafted = text !== tab.published;
             tab.dirty = textOf(tab) !== tab.saved;
+            previewReload();
             if (!quiet) {
                 announce(t('draftSaved'));
                 log(t('draftSaved') + ': ' + tab.path);
@@ -1273,13 +1616,13 @@
         var left = state.monaco.editor.createModel(leftText !== undefined ? leftText : tab.published, tab.model.getLanguageId());
         ui.editorHost.hidden = true;
         ui.diffHost = el('div', { 'class': 'a4-code-editor', role: 'region', 'aria-label': t('compareTitle', { file: tab.name }) });
-        ui.main.insertBefore(ui.diffHost, ui.empty);
+        ui.center.insertBefore(ui.diffHost, ui.empty);
         ui.diffBar = el('div', { 'class': 'a4-code-banner' }, [el('div', { 'class': 'a4-code-banner-line' }, [icon('diff'),
             el('span', { text: t('compareTitle', { file: tab.name }) }),
             el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: closeDiff }, [t('close')])])]);
-        ui.main.insertBefore(ui.diffBar, ui.diffHost);
+        ui.center.insertBefore(ui.diffBar, ui.diffHost);
         state.diff = state.monaco.editor.createDiffEditor(ui.diffHost, { automaticLayout: false, readOnly: false, originalEditable: false,
-            theme: themeOf(state.settings['workbench.colorTheme']), renderSideBySide: ui.main.getBoundingClientRect().width > 700 });
+            theme: themeOf(state.settings['workbench.colorTheme']), renderSideBySide: ui.center.getBoundingClientRect().width > 700 });
         state.diff.setModel({ original: left, modified: tab.model });
         state.diffLeft = left;
         fit();
@@ -1463,6 +1806,10 @@
         ['editor.formatDocument', 'formatDocument', function () { if (state.editor) { state.editor.getAction('editor.action.formatDocument').run(); } }],
         ['editor.goToDefinition', 'goToDefinition', function () { if (state.editor) { state.editor.getAction('editor.action.revealDefinition').run(); } }],
         ['workbench.view.outline', 'outline', function () { showView('outline'); }],
+        ['code.preview', 'preview', function () { togglePreview(); }],
+        ['code.compareOverridden', 'compareOverridden', function () { compareOverridden(); }],
+        ['workbench.view.tokens', 'tokens', function () { showView('tokens'); }],
+        ['code.showImage', 'showAsImage', function () { var tab = activeTab(); if (tab && /\.svg$/i.test(tab.path)) { openAsset(tab.path, true); } }],
         ['workbench.closeEditor', 'closeEditor', function () { if (state.active) { closeTab(state.active); } }],
         ['workbench.toggleSidebar', 'toggleSidebar', function () { toggleSide(); }],
         ['workbench.togglePanel', 'togglePanel', function () { togglePanel(); }],
@@ -1484,7 +1831,7 @@
         ['ctrl+s', 'code.saveDraft'], ['ctrl+alt+p', 'code.publish'], ['ctrl+w', 'workbench.closeEditor'], ['ctrl+b', 'workbench.toggleSidebar'],
         ['ctrl+j', 'workbench.togglePanel'], ['ctrl+k z', 'workbench.focusMode'], ['ctrl+,', 'workbench.openSettings'],
         ['ctrl+k ctrl+s', 'workbench.openKeybindings'], ['ctrl+shift+e', 'workbench.view.explorer'], ['ctrl+alt+g', 'code.goToUrl'],
-        ['shift+alt+f', 'editor.formatDocument'], ['ctrl+alt+o', 'workbench.view.outline'], ['ctrl+alt+n', 'code.newOverride']
+        ['shift+alt+f', 'editor.formatDocument'], ['ctrl+alt+o', 'workbench.view.outline'], ['ctrl+alt+n', 'code.newOverride'], ['ctrl+k v', 'code.preview']
     ];
 
     function setTheme(choice) {

@@ -139,6 +139,50 @@ Bekannte Grenze: eine Adresse, die auf `.php` endet (`visual/templateedit/settin
 Arbeitsfläche nicht (die Regeln des Webservers lehnen sie ab); solche Dateien mit Gehe zu Datei (Strg+P) oder im
 Explorer öffnen.
 
+## Vorschau, Vergleich und Design-Werkzeuge
+
+### Die Entwurfsvorschau
+
+"Vorschau" in der Statusleiste (Strg+K V) öffnet neben dem Editor eine Seite eines beliebigen Siteaccess **mit Ihren
+Template-Entwürfen**, während die Website selbst die veröffentlichten Templates behält.
+
+- Knoten (Knoten-ID, URL-Alias oder Adresse), Siteaccess und Sprache wählen; "In neuem Fenster öffnen" zeigt dieselbe
+  Vorschau allein.
+- Die Adresse trägt ein signiertes Token (HMAC-SHA256 mit dem Schlüssel der Installation in `var/<site>/exp_code`),
+  das Sie, den Siteaccess, die Sprache und den Knoten nennt und nach 15 Minuten abläuft. Die Ansicht
+  `visual/codepreviewrender/<Token>` (in `PolicyOmitList[]`; das Token ist die Berechtigung) stellt den Knoten wie
+  `content/view/full` dar. Was die Seite zeigt, entscheiden die Rechte des Besuchers; das Token bringt nur Ihre
+  Entwürfe mit.
+- Für diese Anfrage sind Template-Cache und -Kompilierung, der Inhalts-Cache und die Cache-Blöcke aus; Ihre Entwürfe
+  liegen in einem eigenen Ordner (`var/<site>/cache/exp_code/preview/<Benutzer>`): nichts aus der Vorschau gelangt in
+  die Caches der Website.
+- **Breiten**: volle Breite, Desktop (1280), Tablet (768) und Telefon (375, mit Rahmen). **Farbmodus**: wie die
+  Website, hell oder dunkel (für Designs, die `data-a4-theme` / `data-theme` folgen).
+- **Live neu laden**: jedes Speichern eines Entwurfs lädt die Vorschau neu.
+- **Untersuchen**: ein Element der Vorschau anklicken, und das Template, aus dem es stammt, öffnet sich (die Vorschau
+  enthält die Kommentare `START: including template` des Template-Systems). Untersuchen braucht den Siteaccess auf dem
+  Host der Administration (URI-Zuordnung); auf einem anderen Host funktioniert die Vorschau ohne diese Funktion.
+
+### Mit dem überschriebenen Template vergleichen
+
+Für ein Override-Template öffnet "Mit dem überschriebenen Template vergleichen" das Basis-Template (links) neben der
+Datei (rechts), für den Siteaccess der Statusleiste. Hat sich die Basis seit Anlage des Overrides geändert (erster
+Commit des Overrides, sonst seine Dateizeit), werden die Commits und der Diff der Basis seitdem aufgeführt.
+
+### Bilder und Schriften
+
+Bilder und Schriften öffnen in einem Anzeige-Tab: Typ, Größe, Abmessungen, das Bild selbst oder eine Schriftprobe,
+und die Templates und Stylesheets, die die Datei nennen. Ein SVG öffnet als Text; "SVG als Bild zeigen" zeigt es
+(ohne Skripte). Bilder von Inhalten werden mit dem Bildeditor des Bearbeitungsformulars bearbeitet (expimageeditor);
+Design-Bilder werden als Dateien ersetzt.
+
+### Die Token-Ansicht
+
+"Tokens" in der Aktivitätsleiste listet die Farb-Tokens eines Design-Stylesheets (Vorgabe
+`design/admin4/stylesheets/components.css`) mit hellem und dunklem Wert, einem Farbwähler für jeden festen Wert und
+dem Kontrast der Text-Tokens zu `--a4-surface` (AA 4,5:1, AAA 7:1). Eine geänderte Farbe öffnet das Stylesheet,
+ändert diese Zeile und behält sie als Entwurf: Vorschau, Vergleich und Veröffentlichung wie bei jeder Änderung.
+
 ## Overrides in beide Richtungen
 
 - **Von der Datei zu ihren Regeln**: Für eine Design-Datei zeigt die Ansicht Overrides, wo sie steht: als

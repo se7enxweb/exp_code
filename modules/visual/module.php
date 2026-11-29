@@ -54,6 +54,11 @@ $ViewList['codereauth'] = array(
     'default_navigation_part' => 'ezvisualnavigationpart',
     'params' => array() );
 
+// A draft preview on any siteaccess: the signed, short-lived token is the permission (site.ini PolicyOmitList[])
+$ViewList['codepreviewrender'] = array(
+    'script' => 'codepreviewrender.php',
+    'params' => array( 'Token' ) );
+
 $expCodeScope = array(
     'Scope' => array(
         'name' => 'Scope',

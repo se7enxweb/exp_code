@@ -428,6 +428,130 @@
         <translation>Gehe zu Definition</translation>
     </message>
     <message>
+        <source>Node id or address to preview</source>
+        <translation>Knoten-ID oder Adresse für die Vorschau</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source>Color mode of the preview</source>
+        <translation>Farbmodus der Vorschau</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Zeigen</translation>
+    </message>
+    <message>
+        <source>Preview of %name on %sa, with your template drafts</source>
+        <translation>Vorschau von %name auf %sa, mit Ihren Template-Entwürfen</translation>
+    </message>
+    <message>
+        <source>Language of the siteaccess</source>
+        <translation>Sprache des Siteaccess</translation>
+    </message>
+    <message>
+        <source>Full width</source>
+        <translation>Volle Breite</translation>
+    </message>
+    <message>
+        <source>Desktop (1280)</source>
+        <translation>Desktop (1280)</translation>
+    </message>
+    <message>
+        <source>Tablet (768)</source>
+        <translation>Tablet (768)</translation>
+    </message>
+    <message>
+        <source>Phone (375)</source>
+        <translation>Telefon (375)</translation>
+    </message>
+    <message>
+        <source>As the site</source>
+        <translation>Wie die Website</translation>
+    </message>
+    <message>
+        <source>Live reload</source>
+        <translation>Live neu laden</translation>
+    </message>
+    <message>
+        <source>Inspect</source>
+        <translation>Untersuchen</translation>
+    </message>
+    <message>
+        <source>Click an element of the preview to open the template it comes from</source>
+        <translation>Ein Element der Vorschau anklicken, um sein Template zu öffnen</translation>
+    </message>
+    <message>
+        <source>No template is named around this element.</source>
+        <translation>Um dieses Element ist kein Template genannt.</translation>
+    </message>
+    <message>
+        <source>The element comes from %file</source>
+        <translation>Das Element stammt aus %file</translation>
+    </message>
+    <message>
+        <source>The preview is on another host; inspect works when the siteaccess shares the host of the administration.</source>
+        <translation>Die Vorschau liegt auf einem anderen Host; Untersuchen funktioniert, wenn der Siteaccess den Host der Administration teilt.</translation>
+    </message>
+    <message>
+        <source>Open in a new window</source>
+        <translation>In neuem Fenster öffnen</translation>
+    </message>
+    <message>
+        <source>Compare with the overridden template</source>
+        <translation>Mit dem überschriebenen Template vergleichen</translation>
+    </message>
+    <message>
+        <source>Compared with %base (the base of %source): base left, this file right</source>
+        <translation>Verglichen mit %base (Basis von %source): Basis links, diese Datei rechts</translation>
+    </message>
+    <message>
+        <source>Changes of %base since the override was made</source>
+        <translation>Änderungen an %base seit Anlage des Overrides</translation>
+    </message>
+    <message>
+        <source>%count changes since %since (%how).</source>
+        <translation>%count Änderungen seit %since (%how).</translation>
+    </message>
+    <message>
+        <source>The overridden template has not changed since %since (%how).</source>
+        <translation>Das überschriebene Template hat sich seit %since nicht geändert (%how).</translation>
+    </message>
+    <message>
+        <source>The age of the override is unknown.</source>
+        <translation>Das Alter des Overrides ist unbekannt.</translation>
+    </message>
+    <message>
+        <source>Show the SVG as an image</source>
+        <translation>SVG als Bild zeigen</translation>
+    </message>
+    <message>
+        <source>Images of content are edited with the image editor of the content edit form; design images are replaced as files.</source>
+        <translation>Bilder von Inhalten werden mit dem Bildeditor des Bearbeitungsformulars bearbeitet; Design-Bilder werden als Dateien ersetzt.</translation>
+    </message>
+    <message>
+        <source>Tokens</source>
+        <translation>Tokens</translation>
+    </message>
+    <message>
+        <source>Stylesheet with the tokens</source>
+        <translation>Stylesheet mit den Tokens</translation>
+    </message>
+    <message>
+        <source>Light and dark values; text tokens show their contrast with --a4-surface (AA 4.5, AAA 7). A changed color opens the stylesheet and keeps the change as a draft.</source>
+        <translation>Helle und dunkle Werte; Text-Tokens zeigen ihren Kontrast zu --a4-surface (AA 4,5, AAA 7). Eine geänderte Farbe öffnet das Stylesheet und behält die Änderung als Entwurf.</translation>
+    </message>
+    <message>
+        <source>%name is now %value (draft)</source>
+        <translation>%name ist jetzt %value (Entwurf)</translation>
+    </message>
+    <message>
+        <source>below AA</source>
+        <translation>unter AA</translation>
+    </message>
+    <message>
         <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
         <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
     </message>
@@ -606,6 +730,14 @@
     <message>
         <source>Only templates are formatted on the server.</source>
         <translation>Nur Templates werden auf dem Server formatiert.</translation>
+    </message>
+    <message>
+        <source>This file overrides no template on this siteaccess.</source>
+        <translation>Diese Datei überschreibt auf diesem Siteaccess kein Template.</translation>
+    </message>
+    <message>
+        <source>Tokens are read from a stylesheet.</source>
+        <translation>Tokens werden aus einem Stylesheet gelesen.</translation>
     </message>
 </context>
 </TS>
