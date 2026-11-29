@@ -15,5 +15,6 @@ high-contrast mode.
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 - Requires the extension `exponential_editor_assets` (se7enxweb/exponential-editor-assets).
 - Tests: `EXP_ROOT=<installation> vendor/bin/phpunit -c extension/exp_code/tests/phpunit/phpunit.xml`;
-  the reference pages are checked with `build/reference-docs.py --check`.
+  the reference pages are checked with `build/reference-docs.py --check`, the release manifest with
+  `build/filelist.py --check`.
 - License: GNU General Public License v2.0 (or any later version); third-party notes in THIRD_PARTY_LICENSES.txt.
