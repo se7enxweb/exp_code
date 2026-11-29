@@ -47,6 +47,11 @@ zuerst durchsucht); jede Kernel-Ansicht von `visual` läuft unverändert über `
 6. Caches leeren (`ini`, `template`, `template-override`, `template-block`, Packer) und mit
    `./console exp:code:status` prüfen.
 
+Die Arbeitsfläche läuft unter der Content Security Policy der Administration (`script-src 'self'` mit Nonce,
+`worker-src 'self'`): jedes Skript und jeder Worker kommt von der Website selbst. Monacos Inline-Styles brauchen
+`style-src 'unsafe-inline'`, wie die Richtlinie der Administration es erlaubt; eine report-only-Richtlinie ohne
+diese Angabe meldet sie.
+
 ## Die Arbeitsfläche
 
 - **Aktivitätsleiste** (links): Explorer, Overrides, Entwürfe, Befehlspalette und Einstellungen.

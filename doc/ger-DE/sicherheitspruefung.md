@@ -34,4 +34,8 @@ Stand 2026-11-29. Die vollständige Prüfung mit Bedrohungsmodell und allen 20 B
   Meldungen maskiert.
 - **C7, Reviews auf der Forge**: Richtlinie git, frisches "Bestätigen Sie, dass Sie es sind", Audit
   `system.code.forge.review`.
+- **C8, Content Security Policy (gefunden und behoben)**: unter der durchgesetzten Richtlinie der Administration
+  (`worker-src 'self'`) wurden Monacos blob:-Worker abgewiesen. Die Arbeitsfläche startet die Worker-Skripte jetzt
+  von ihren Adressen auf der eigenen Website. Akzeptiert: Monacos Inline-Styles erscheinen in den Berichten einer
+  report-only-Richtlinie ohne `'unsafe-inline'`.
 - Nicht abgedeckt: Windows (ConPTY nicht umgesetzt), Velocitys WebSocket, ein externer Penetrationstest.

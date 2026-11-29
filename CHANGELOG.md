@@ -37,6 +37,7 @@ The first version of Exponential Code.
 
 ### Fixed (during development)
 
+- Fixed: Monaco's workers start under a Content Security Policy with `worker-src 'self'`.
 - Fixed: Secret values of PHP constants, variables and properties are masked, also in Phpactor's answers.
 - Fixed: Where used keeps its own list in the Outline view, apart from the Timeline.
 - Fixed: A side bar title is no longer squeezed by the forge view's repository chooser; numbers in lists keep their

@@ -46,6 +46,10 @@ kernel's, and every kernel view of `visual` still runs unchanged through `kernel
 6. Clear the caches (`ini`, `template`, `template-override`, `template-block`, the packer) and check with
    `./console exp:code:status`.
 
+The workbench works under the administration's Content Security Policy (`script-src 'self'` with a nonce,
+`worker-src 'self'`): every script and worker comes from the site itself. Monaco's inline styles need
+`style-src 'unsafe-inline'`, as the administration's policy has it; a report-only policy without it reports them.
+
 ## The workbench
 
 - **Activity bar** (left): Explorer, Overrides, Drafts, the command palette and the settings.
