@@ -313,6 +313,34 @@ html.a4-code-focus body {
   border-bottom: 1px solid var(--a4-line);
 }
 
+.a4-code-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--a4-space-2);
+}
+
+.a4-code-side-btn {
+  margin: 0 var(--a4-space-3);
+}
+
+.a4-code-diff {
+  max-height: 30vh;
+  overflow: auto;
+  margin: var(--a4-space-2) 0;
+  padding: var(--a4-space-2);
+  border: 1px solid var(--a4-line);
+  border-radius: var(--a4-radius-s);
+  background: var(--a4-soft);
+  color: var(--a4-ink);
+  font-family: var(--a4-mono);
+  font-size: var(--a4-text-xs);
+  white-space: pre;
+}
+
+.a4-code-list-btn.is-error .codicon {
+  color: var(--a4-bad);
+}
+
 /* Editor area */
 .a4-code-main {
   display: flex;

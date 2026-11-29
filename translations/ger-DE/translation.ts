@@ -352,6 +352,82 @@
         <translation>Sprache</translation>
     </message>
     <message>
+        <source>Outline</source>
+        <translation>Gliederung</translation>
+    </message>
+    <message>
+        <source>This file has no outline.</source>
+        <translation>Diese Datei hat keine Gliederung.</translation>
+    </message>
+    <message>
+        <source>Where used</source>
+        <translation>Verwendet in</translation>
+    </message>
+    <message>
+        <source>Find the templates that include it</source>
+        <translation>Templates suchen, die es einbinden</translation>
+    </message>
+    <message>
+        <source>%count includes of %needle</source>
+        <translation>%count Einbindungen von %needle</translation>
+    </message>
+    <message>
+        <source>(the search stopped early)</source>
+        <translation>(die Suche wurde vorzeitig beendet)</translation>
+    </message>
+    <message>
+        <source>Condition %n: key</source>
+        <translation>Bedingung %n: Schlüssel</translation>
+    </message>
+    <message>
+        <source>Condition %n: value</source>
+        <translation>Bedingung %n: Wert</translation>
+    </message>
+    <message>
+        <source>a copy of %file</source>
+        <translation>eine Kopie von %file</translation>
+    </message>
+    <message>
+        <source>New override</source>
+        <translation>Neues Override</translation>
+    </message>
+    <message>
+        <source>Source template</source>
+        <translation>Quell-Template</translation>
+    </message>
+    <message>
+        <source>Rule name</source>
+        <translation>Regelname</translation>
+    </message>
+    <message>
+        <source>Where the rule is written</source>
+        <translation>Wohin die Regel geschrieben wird</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
+    </message>
+    <message>
+        <source>Create the override</source>
+        <translation>Override anlegen</translation>
+    </message>
+    <message>
+        <source>The override %name was created</source>
+        <translation>Das Override %name wurde angelegt</translation>
+    </message>
+    <message>
+        <source>Check the file (strict)</source>
+        <translation>Datei prüfen (streng)</translation>
+    </message>
+    <message>
+        <source>Format the document</source>
+        <translation>Dokument formatieren</translation>
+    </message>
+    <message>
+        <source>Go to definition</source>
+        <translation>Gehe zu Definition</translation>
+    </message>
+    <message>
         <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
         <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
     </message>
@@ -486,6 +562,50 @@
     <message>
         <source>The request is not JSON.</source>
         <translation>Die Anfrage ist kein JSON.</translation>
+    </message>
+    <message>
+        <source>The source template is not valid.</source>
+        <translation>Das Quell-Template ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The rule name must be letters, digits and underscores.</source>
+        <translation>Der Regelname darf nur Buchstaben, Ziffern und Unterstriche enthalten.</translation>
+    </message>
+    <message>
+        <source>The condition %key is not valid.</source>
+        <translation>Die Bedingung %key ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The target is not valid.</source>
+        <translation>Das Ziel ist ungültig.</translation>
+    </message>
+    <message>
+        <source>Choose the siteaccess the rule is for.</source>
+        <translation>Wählen Sie den Siteaccess, für den die Regel gilt.</translation>
+    </message>
+    <message>
+        <source>The file name is not valid.</source>
+        <translation>Der Dateiname ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The override was not created: %problems</source>
+        <translation>Das Override wurde nicht angelegt: %problems</translation>
+    </message>
+    <message>
+        <source>The folder of the new template cannot be created.</source>
+        <translation>Der Ordner des neuen Templates kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The rule could not be written: %error</source>
+        <translation>Die Regel konnte nicht geschrieben werden: %error</translation>
+    </message>
+    <message>
+        <source>The template %uri is not found in the design chain.</source>
+        <translation>Das Template %uri wurde in der Design-Kette nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>Only templates are formatted on the server.</source>
+        <translation>Nur Templates werden auf dem Server formatiert.</translation>
     </message>
 </context>
 </TS>

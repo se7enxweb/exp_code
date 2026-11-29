@@ -58,6 +58,18 @@ class expCodeApi
             case 'resolveUrl': return $this->resolveUrl( $request );
             case 'saveSettings': return $this->saveSettings( $request );
             case 'reveal': return $this->reveal( $request );
+            case 'catalog': return expCodeLanguage::catalog() + array( 'overrideKeys' => expCodeOverrideWizard::KEYS );
+            case 'doc': return array( 'markdown' => expCodeLanguage::doc( isset( $request['kind'] ) ? (string)$request['kind'] : '', isset( $request['name'] ) ? (string)$request['name'] : '' ) );
+            case 'lint': return $this->lint( $request );
+            case 'definition': return $this->definition( $request );
+            case 'iniSchema': return $this->iniSchema( $request );
+            case 'whereUsed': return $this->whereUsed( $request );
+            case 'runtimeErrors': return $this->runtimeErrors( $request );
+            case 'format': return $this->format( $request );
+            case 'outline': return $this->outline( $request );
+            case 'overrideTargets': return array( 'targets' => expCodeOverrideWizard::targets(), 'keys' => expCodeOverrideWizard::KEYS );
+            case 'overridePlan': return $this->overrideWizard( $request, false );
+            case 'overrideApply': return $this->overrideWizard( $request, true );
         }
         throw new expCodeException( 400, 'Unknown action.' );
     }
@@ -266,6 +278,97 @@ class expCodeApi
         if ( expCodeSchema::exists() === true )
             expCodeDraft::discardFor( $this->userID(), $path );
         return $result + array( 'output' => $publisher->output() );
+    }
+
+    protected function lint( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $level = isset( $request['level'] ) && $request['level'] === 'strict' ? 'strict' : 'syntax';
+        $content = isset( $request['content'] ) ? (string)$request['content'] : '';
+        if ( strlen( $content ) > $this->workspace->settings()['large'] )
+            return array( 'problems' => array() );
+        return array( 'problems' => expCodeLanguage::lint( $path, $content, $level ) );
+    }
+
+    protected function definition( array $request )
+    {
+        $uri = isset( $request['uri'] ) ? (string)$request['uri'] : '';
+        if ( preg_match( '#^/?(node|content)/view/[a-z0-9_]+\.tpl$#', $uri ) )
+        {
+            $o = new expCodeOverrides( $this->siteAccess( $request ) );
+            $chain = $o->chain( '/' . ltrim( $uri, '/' ) );
+            $file = $chain && $chain['base'] ? preg_replace( '#^\./#', '', $chain['base'] ) : null;
+        }
+        else
+            $file = expCodeLanguage::resolveUri( $uri );
+        if ( $file === null )
+            throw new expCodeException( 404, 'The template %uri is not found in the design chain.', array( 'uri' => $uri ) );
+        return array( 'path' => $file, 'readable' => $this->access->allows( 'read', expCodeWorkspace::normalize( $file ) ) );
+    }
+
+    protected function iniSchema( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        return array( 'schema' => expCodeLanguage::iniSchema( basename( $path ) ) );
+    }
+
+    protected function whereUsed( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $result = expCodeLanguage::whereUsed( $this->workspace, $path );
+        $result['includes'] = array_values( array_filter( $result['includes'], function ( $i ) { return $this->access->allows( 'read', $i['path'] ); } ) );
+        $o = new expCodeOverrides( $this->siteAccess( $request ) );
+        $result['rules'] = self::slimRules( $o->forFile( $path ) );
+        return $result;
+    }
+
+    protected function runtimeErrors( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        return array( 'problems' => expCodeLanguage::runtimeErrors( $path ) );
+    }
+
+    protected function format( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $content = isset( $request['content'] ) ? (string)$request['content'] : '';
+        if ( expCodeWorkspace::language( $path ) !== 'exptpl' )
+            throw new expCodeException( 400, 'Only templates are formatted on the server.' );
+        $catalog = expCodeLanguage::catalog();
+        $unit = isset( $request['insertSpaces'] ) && !$request['insertSpaces'] ? "\t" : str_repeat( ' ', max( 1, min( 8, isset( $request['tabSize'] ) ? (int)$request['tabSize'] : 4 ) ) );
+        $analyzer = new expCodeTplAnalyzer( array_keys( array_filter( $catalog['functions'] ) ) );
+        return array( 'content' => $analyzer->reindent( $content, $unit ) );
+    }
+
+    protected function outline( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $content = isset( $request['content'] ) ? (string)$request['content'] : '';
+        if ( expCodeWorkspace::language( $path ) === 'exptpl' )
+        {
+            $catalog = expCodeLanguage::catalog();
+            $analyzer = new expCodeTplAnalyzer( array_keys( array_filter( $catalog['functions'] ) ) );
+            $a = $analyzer->analyze( $content );
+            return array( 'symbols' => $a['symbols'], 'variables' => $a['variables'], 'includes' => $a['includes'] );
+        }
+        return array( 'symbols' => array(), 'variables' => array(), 'includes' => array() );
+    }
+
+    protected function overrideWizard( array $request, $apply )
+    {
+        $wizard = new expCodeOverrideWizard( $this->workspace );
+        if ( !$apply )
+            return $wizard->plan( $request, $this->access );
+        $this->access->check( 'publish', 'design/x/override/templates/x.tpl' );
+        if ( eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'PublishReauth' ) === 'enabled' )
+            $this->requireFresh();
+        return $wizard->apply( $request, $this->access );
     }
 
     protected function siteAccess( array $request )

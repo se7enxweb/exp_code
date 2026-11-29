@@ -110,18 +110,13 @@ class expCodePublisher
             else
                 $this->output[] = 'php -l: no syntax errors';
         }
-        else if ( $lang === 'exptpl' )
+        else
         {
-            foreach ( self::templateLint( $content ) as $problem )
-                $problems[] = $problem;
-            if ( !$problems )
-                $this->output[] = 'template compiler: no errors';
-        }
-        else if ( $lang === 'json' )
-        {
-            json_decode( $content );
-            if ( json_last_error() !== JSON_ERROR_NONE )
-                $problems[] = array( 'severity' => 'error', 'source' => 'json', 'message' => json_last_error_msg(), 'line' => 0 );
+            // templates (TPL with the stricter block check, Smarty, Twig), INI, JSON, translations, the admin styling rules
+            foreach ( expCodeLanguage::lint( $path, $content, 'strict' ) as $p )
+                $problems[] = $p + array( 'line' => 0 );
+            if ( !array_filter( $problems, function ( $p ) { return $p['severity'] === 'error'; } ) )
+                $this->output[] = ( $lang === 'exptpl' ? 'template compiler: no errors' : 'checks: no errors' );
         }
         $errors = array_filter( $problems, function ( $p ) { return $p['severity'] === 'error'; } );
         foreach ( $problems as $p )

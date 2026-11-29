@@ -71,6 +71,64 @@ side by side with the draft; "Publish over the current file" publishes after tha
    caches; stylesheets and scripts the packer.
 7. An audit record (`system.template.change`, with the SHA-256 before and after, never the text).
 
+## Language services
+
+The editor understands the files it opens. The services run on the server and answer over `visual/codeapi` (request
+and answer; a WebSocket transport through Velocity is planned).
+
+- **Exponential templates (`.tpl`)**, and Smarty templates (`.stpl`) with the same highlighting:
+  - *Completion*: template functions after `{` (block functions after `{/`), operators after `|`, fetch modules and
+    their functions inside `fetch( '...', '...' )`, the variables the template defines (`def`, `foreach ... as`,
+    `let`, `set-block`) and the common ones after `$`, and a snippet library (`if`, `ifelse`, `foreach`, `def`,
+    `include`, `fetchlist`, `fetchnode`, `cacheblock`, `switch`, `attr`, `nodeline`, `i18n`, `washurl`).
+  - *Hover*: the help center's reference page of a function, operator or fetch function
+    (`doc/eng-us/examples`), also in the completion details.
+  - *Go to definition* (F12, Ctrl+click): an `include uri='design:...'` opens the file that wins in the design
+    chain of the current siteaccess; `node_view_gui view='line'` opens the base template of `/node/view/line.tpl`.
+  - *Diagnostics while typing*: the kernel's template check (`exp:template:check`, the same rules TPL-SYNTAX-001
+    and others) plus a stricter block check: every block (`{if}`, `{foreach}`, `{section}`, `{cache-block}` ...)
+    closed by its own end tag, end tags in the right order, `{else}`/`{elseif}`/`{delimiter}` only where they
+    belong, unknown functions as warnings. "Check the file (strict)" adds includes that do not resolve and unknown
+    operators. Errors block a publish; warnings only show.
+  - *Format the document* (Shift+Alt+F): the template tags are re-indented by block depth; other lines stay.
+- **INI files**: completion of sections (after `[`) and settings from the kernel's and the active extensions'
+  defaults (`settings/<name>.ini`), hover with the comment and the default; a setting no defaults file knows is a
+  warning.
+- **Translation files (`.ts`)**: well-formed XML, valid against `schemas/translation/ts.rng`; a translation that
+  drops a placeholder of its source (`%name`) is a warning.
+- **PHP**: `php -l` while typing; **JSON**: a syntax check; **Twig**: the kernel's Twig check.
+- **Admin styling rules, live**: in a template of an admin design a `<style>` block or `style=""`, in a module
+  stylesheet a colour, radius or custom property of its own, is a warning.
+- **Runtime errors**: template errors the logs hold for the open file (`var/log/error.log`, `warning.log`) show in
+  Problems as "runtime".
+
+### Outline, Where used, breadcrumbs
+
+- The **Outline** view (Ctrl+Alt+O) lists the file's structure: template blocks nested as they are, `def`,
+  `include` and the `*_gui` functions; INI sections; PHP classes and functions. A click goes to the line.
+- **Where used** (in Outline, for a template): the templates that include it (`design:<path>`), the designs nearest
+  the file first, and the override rules that point at it.
+- The **breadcrumbs** above the editor add the blocks the cursor stands in.
+
+### The override wizard
+
+"New override" (command palette, Ctrl+Alt+N, or the button under a source in the Overrides view) creates a rule and
+its template in one step:
+
+1. The source template (`/node/view/full.tpl`), up to three conditions (`class_identifier=article`, `node=2` ...),
+   the rule name, where the rule is written (a siteaccess's `override.ini.append.php` or an extension's) and the
+   siteaccess.
+2. **Preview** shows the new file (for a node view mode `<design>/override/templates/<view>/<name>.tpl`, a copy of
+   the file that wins now) and the diff of `override.ini`; problems (an existing rule or file, no right to write the
+   settings) are listed.
+3. **Create the override** writes the file and the block through the kernel's INI editor (with its backup), clears
+   the override, INI, template and content caches, records it to the audit and opens the new template.
+
+Writing settings needs the publish policy for the whole installation; the Designer role can preview, not create.
+
+Known limit: an address that ends in `.php` (`visual/templateedit/settings/....ini.append.php`) does not reach the
+workbench (the web server's rules refuse it); open such files with Go to file (Ctrl+P) or the explorer.
+
 ## Overrides both ways
 
 - **From a file to its rules**: for a design file the Overrides view lists where it stands: the base template of a
@@ -122,7 +180,7 @@ stored per user when saved with Ctrl+S. Comments and trailing commas are allowed
 
 Default keys: Ctrl+Shift+P or F1 command palette, Ctrl+P go to file, Ctrl+S save draft, Ctrl+Alt+P publish,
 Ctrl+W close, Ctrl+B side bar, Ctrl+J panel, Ctrl+K Z focus mode, Ctrl+Alt+G go to the template of a page,
-Ctrl+Shift+E explorer. In `keybindings.json`, `{ "key": "ctrl+alt+s", "command": "code.publish" }` adds a key and
+Ctrl+Shift+E explorer, Ctrl+Alt+O outline, Shift+Alt+F format, Ctrl+Alt+N new override, F12 go to definition. In `keybindings.json`, `{ "key": "ctrl+alt+s", "command": "code.publish" }` adds a key and
 `{ "key": "ctrl+w", "command": "-workbench.closeEditor" }` removes one.
 
 ## Console

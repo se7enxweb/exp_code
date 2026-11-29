@@ -8,4 +8,4 @@
     {/if}
     <noscript><p class="a4-code-note">{'Exponential Code needs JavaScript.'|i18n( 'extension/exp_code' )}</p></noscript>
 </div>
-{ezscript_require( 'exp_code/workbench.js' )}
+{ezscript_require( array( 'exp_code/language.js', 'exp_code/workbench.js' ) )}

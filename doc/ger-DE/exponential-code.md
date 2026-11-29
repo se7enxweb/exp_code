@@ -74,6 +74,71 @@ Datei veröffentlichen" veröffentlicht nach dieser Prüfung.
    INI-Caches; Stylesheets und Skripte den Packer.
 7. Ein Audit-Eintrag (`system.template.change`, mit SHA-256 vorher und nachher, nie der Text).
 
+## Sprachdienste
+
+Der Editor versteht die Dateien, die er öffnet. Die Dienste laufen auf dem Server und antworten über
+`visual/codeapi` (Anfrage und Antwort; ein WebSocket-Transport über Velocity ist geplant).
+
+- **Exponential-Templates (`.tpl`)** und Smarty-Templates (`.stpl`) mit derselben Hervorhebung:
+  - *Vervollständigung*: Template-Funktionen nach `{` (Block-Funktionen nach `{/`), Operatoren nach `|`,
+    Fetch-Module und ihre Funktionen in `fetch( '...', '...' )`, die im Template definierten Variablen (`def`,
+    `foreach ... as`, `let`, `set-block`) und die üblichen nach `$`, dazu eine Snippet-Bibliothek (`if`, `ifelse`,
+    `foreach`, `def`, `include`, `fetchlist`, `fetchnode`, `cacheblock`, `switch`, `attr`, `nodeline`, `i18n`,
+    `washurl`).
+  - *Hover*: die Referenzseite des Hilfezentrums zu Funktion, Operator oder Fetch-Funktion (`doc/eng-us/examples`),
+    auch in den Details der Vervollständigung.
+  - *Gehe zu Definition* (F12, Strg+Klick): ein `include uri='design:...'` öffnet die Datei, die in der
+    Design-Kette des aktuellen Siteaccess gewinnt; `node_view_gui view='line'` öffnet das Basis-Template von
+    `/node/view/line.tpl`.
+  - *Prüfung beim Tippen*: die Template-Prüfung des Kernels (`exp:template:check`, dieselben Regeln wie
+    TPL-SYNTAX-001 und andere) und eine strengere Block-Prüfung: jeder Block (`{if}`, `{foreach}`, `{section}`,
+    `{cache-block}` ...) durch sein eigenes End-Tag geschlossen, End-Tags in der richtigen Reihenfolge,
+    `{else}`/`{elseif}`/`{delimiter}` nur, wo sie hingehören, unbekannte Funktionen als Warnung. "Datei prüfen
+    (streng)" ergänzt nicht auflösbare Includes und unbekannte Operatoren. Fehler verhindern das Veröffentlichen,
+    Warnungen werden nur angezeigt.
+  - *Dokument formatieren* (Umschalt+Alt+F): die Template-Tags werden nach Blocktiefe eingerückt; andere Zeilen
+    bleiben.
+- **INI-Dateien**: Vervollständigung von Abschnitten (nach `[`) und Einstellungen aus den Vorgaben des Kernels und
+  der aktiven Erweiterungen (`settings/<Name>.ini`), Hover mit Kommentar und Vorgabe; eine Einstellung ohne Vorgabe
+  ist eine Warnung.
+- **Übersetzungsdateien (`.ts`)**: wohlgeformtes XML, gültig gegen `schemas/translation/ts.rng`; eine Übersetzung,
+  der ein Platzhalter der Quelle (`%name`) fehlt, ist eine Warnung.
+- **PHP**: `php -l` beim Tippen; **JSON**: Syntaxprüfung; **Twig**: die Twig-Prüfung des Kernels.
+- **Gestaltungsregeln der Administration, live**: in einem Template eines Admin-Designs ein `<style>`-Block oder
+  `style=""`, in einem Modul-Stylesheet eine eigene Farbe, ein eigener Radius oder eine eigene Custom Property sind
+  Warnungen.
+- **Laufzeitfehler**: Template-Fehler der Protokolle zur geöffneten Datei (`var/log/error.log`, `warning.log`)
+  erscheinen in Probleme als "runtime".
+
+### Gliederung, Verwendet in, Brotkrumen
+
+- Die Ansicht **Gliederung** (Strg+Alt+O) zeigt die Struktur der Datei: Template-Blöcke verschachtelt, `def`,
+  `include` und die `*_gui`-Funktionen; INI-Abschnitte; PHP-Klassen und -Funktionen. Ein Klick springt zur Zeile.
+- **Verwendet in** (in der Gliederung, für ein Template): die Templates, die es einbinden (`design:<Pfad>`), die
+  Designs nahe der Datei zuerst, und die Override-Regeln, die darauf zeigen.
+- Die **Brotkrumen** über dem Editor nennen die Blöcke, in denen der Cursor steht.
+
+### Der Override-Assistent
+
+"Neues Override" (Befehlspalette, Strg+Alt+N oder die Schaltfläche unter einer Quelle in der Ansicht Overrides)
+legt Regel und Template in einem Schritt an:
+
+1. Das Quell-Template (`/node/view/full.tpl`), bis zu drei Bedingungen (`class_identifier=article`, `node=2` ...),
+   der Regelname, wohin die Regel geschrieben wird (die `override.ini.append.php` eines Siteaccess oder einer
+   Erweiterung) und der Siteaccess.
+2. **Vorschau** zeigt die neue Datei (für einen Knoten-Ansichtsmodus `<Design>/override/templates/<Ansicht>/<Name>.tpl`,
+   eine Kopie der jetzt gewinnenden Datei) und den Diff der `override.ini`; Hindernisse (eine vorhandene Regel oder
+   Datei, kein Recht, Einstellungen zu schreiben) werden aufgeführt.
+3. **Override anlegen** schreibt Datei und Block über den INI-Editor des Kernels (mit Sicherung), leert die
+   Override-, INI-, Template- und Inhalts-Caches, protokolliert im Audit und öffnet das neue Template.
+
+Einstellungen zu schreiben erfordert die Richtlinie publish für die ganze Installation; die Rolle Designer kann die
+Vorschau sehen, aber nicht anlegen.
+
+Bekannte Grenze: eine Adresse, die auf `.php` endet (`visual/templateedit/settings/....ini.append.php`), erreicht die
+Arbeitsfläche nicht (die Regeln des Webservers lehnen sie ab); solche Dateien mit Gehe zu Datei (Strg+P) oder im
+Explorer öffnen.
+
 ## Overrides in beide Richtungen
 
 - **Von der Datei zu ihren Regeln**: Für eine Design-Datei zeigt die Ansicht Overrides, wo sie steht: als
@@ -127,7 +192,7 @@ erlaubt. Vorgaben der Installation kommen aus `code.ini`.
 
 Standardtasten: Strg+Umschalt+P oder F1 Befehlspalette, Strg+P Gehe zu Datei, Strg+S Entwurf speichern,
 Strg+Alt+P Veröffentlichen, Strg+W Schließen, Strg+B Seitenleiste, Strg+J Bereich, Strg+K Z Fokusmodus,
-Strg+Alt+G Template einer Seite, Strg+Umschalt+E Explorer. In `keybindings.json` fügt
+Strg+Alt+G Template einer Seite, Strg+Umschalt+E Explorer, Strg+Alt+O Gliederung, Umschalt+Alt+F Formatieren, Strg+Alt+N neues Override, F12 Gehe zu Definition. In `keybindings.json` fügt
 `{ "key": "ctrl+alt+s", "command": "code.publish" }` eine Taste hinzu, `{ "key": "ctrl+w", "command": "-workbench.closeEditor" }`
 entfernt eine.
 

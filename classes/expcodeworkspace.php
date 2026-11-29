@@ -228,7 +228,7 @@ class expCodeWorkspace
      * @param float $seconds
      * @return string[] paths
      */
-    public function findFiles( $query, $limit = 50, $seconds = 2.0 )
+    public function findFiles( $query, $limit = 50, $seconds = 3.0 )
     {
         $words = preg_split( '/\s+/', strtolower( trim( (string)$query ) ), -1, PREG_SPLIT_NO_EMPTY );
         if ( !$words )
@@ -260,7 +260,19 @@ class expCodeWorkspace
                     continue;
                 if ( is_dir( $abs . '/' . $name ) )
                 {
-                    $queue[] = $rel;
+                    // a folder whose name holds a word of the query is searched first
+                    $lower = strtolower( $name );
+                    $hit = false;
+                    foreach ( $words as $word )
+                        if ( strpos( $lower, $word ) !== false )
+                        {
+                            $hit = true;
+                            break;
+                        }
+                    if ( $hit )
+                        array_unshift( $queue, $rel );
+                    else
+                        $queue[] = $rel;
                     continue;
                 }
                 $hay = strtolower( $rel );
@@ -301,7 +313,7 @@ class expCodeWorkspace
         $name = strtolower( basename( (string)$path ) );
         if ( preg_match( '/\.ini(\.append(\.php)?)?$/', $name ) || $name === '.env' || strpos( $name, '.env.' ) === 0 )
             return 'ini';
-        $map = array( 'tpl' => 'exptpl', 'php' => 'php', 'css' => 'css', 'scss' => 'scss', 'less' => 'less', 'js' => 'javascript',
+        $map = array( 'tpl' => 'exptpl', 'stpl' => 'smarty', 'php' => 'php', 'css' => 'css', 'scss' => 'scss', 'less' => 'less', 'js' => 'javascript',
                       'mjs' => 'javascript', 'ts' => 'xml', 'json' => 'json', 'html' => 'html', 'htm' => 'html', 'xml' => 'xml',
                       'svg' => 'xml', 'md' => 'markdown', 'yml' => 'yaml', 'yaml' => 'yaml', 'twig' => 'twig', 'sh' => 'shell',
                       'sql' => 'sql', 'dba' => 'php', 'txt' => 'plaintext' );

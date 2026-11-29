@@ -162,7 +162,7 @@
         root.classList.add('is-ready');
         ui.live = el('div', { 'class': 'a4-sr-only', role: 'status', 'aria-live': 'polite' });
         ui.activity = el('div', { 'class': 'a4-code-activity', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': t('workspace') });
-        [['explorer', 'files', t('explorer')], ['overrides', 'layers', t('overrides')], ['drafts', 'git-pull-request-draft', t('drafts')]].forEach(function (v) {
+        [['explorer', 'files', t('explorer')], ['outline', 'symbol-structure', t('outline')], ['overrides', 'layers', t('overrides')], ['drafts', 'git-pull-request-draft', t('drafts')]].forEach(function (v) {
             var b = el('button', { type: 'button', 'class': 'a4-code-act', 'aria-pressed': 'false', 'data-view': v[0], 'aria-label': v[2], title: v[2],
                 onclick: function () { showView(v[0]); } }, [icon(v[1])]);
             ui.activity.appendChild(b);
@@ -336,6 +336,8 @@
             overridesView();
         } else if (view === 'drafts') {
             draftsView();
+        } else if (view === 'outline') {
+            outlineView();
         }
     }
 
@@ -542,6 +544,7 @@
         });
         var manage = config.base.replace(/\/visual\/code$/, '/visual/templateview') + chain.source;
         ul.appendChild(el('li', {}, [el('a', { href: manage, text: t('manageRules', { source: chain.source }) })]));
+        ul.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: function () { overrideWizard(chain.source); } }, [t('newOverride')])]));
         return ul;
     }
 
@@ -582,6 +585,144 @@
             if (res.file && res.readable) {
                 openFile(res.file.replace(/^\.\//, ''));
             }
+        }).catch(failed);
+    }
+
+    // Outline of the open file, and for a template where it is used
+    function outlineView() {
+        clear(ui.sideTools);
+        clear(ui.sideBody);
+        ui.sideTitle.textContent = t('outline');
+        var tab = activeTab();
+        if (!tab || !tab.model || !state.lang) {
+            ui.sideBody.appendChild(el('p', { 'class': 'a4-code-note', text: t('noFile', { key: 'Ctrl+P' }) }));
+            return;
+        }
+        var list = el('ul', { 'class': 'a4-code-tree', role: 'tree', 'aria-label': t('outline') });
+        ui.sideBody.appendChild(list);
+        state.lang.outline(tab.model).then(function (symbols) {
+            function add(parent, syms, level) {
+                syms.forEach(function (s) {
+                    var li = el('li', { role: 'treeitem', 'aria-level': String(level), tabindex: '-1', 'aria-expanded': s.children && s.children.length ? 'true' : null }, [
+                        el('div', { 'class': 'a4-code-row' }, [icon(s.kind === 13 ? 'symbol-variable' : s.kind === 2 ? 'symbol-namespace' : s.kind === 4 ? 'symbol-class' : 'symbol-method'),
+                            el('span', { 'class': 'a4-code-name', text: s.name }), el('span', { 'class': 'a4-code-palette-hint', text: String(s.range.startLineNumber) })])]);
+                    li.expOpen = function () {
+                        state.editor.revealLineInCenter(s.range.startLineNumber);
+                        state.editor.setPosition({ lineNumber: s.range.startLineNumber, column: s.selectionRange.startColumn });
+                        state.editor.focus();
+                    };
+                    li.addEventListener('click', function (e) { e.stopPropagation(); li.expOpen(); });
+                    parent.appendChild(li);
+                    if (s.children && s.children.length) {
+                        var group = el('ul', { role: 'group' });
+                        li.appendChild(group);
+                        add(group, s.children, level + 1);
+                    }
+                });
+            }
+            add(list, symbols, 1);
+            if (!symbols.length) {
+                ui.sideBody.insertBefore(el('p', { 'class': 'a4-code-note', text: t('noSymbols') }), list);
+            }
+            treeKeys(list);
+            var first = list.querySelector('[role=treeitem]');
+            if (first) { first.setAttribute('tabindex', '0'); }
+        });
+        if (/\/templates\/.+\.tpl$/.test(tab.path)) {
+            var used = el('div', { 'class': 'a4-code-rules' });
+            ui.sideBody.appendChild(el('h3', { 'class': 'a4-code-h3', text: t('whereUsed') }));
+            ui.sideBody.appendChild(el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-code-side-btn', onclick: function () { whereUsed(tab, used); } }, [t('findUses')]));
+            ui.sideBody.appendChild(used);
+        }
+    }
+
+    function whereUsed(tab, host) {
+        clear(host);
+        host.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+        api('whereUsed', { path: tab.path, siteAccess: state.siteAccess }).then(function (r) {
+            clear(host);
+            host.appendChild(el('p', { 'class': 'a4-code-note', text: t('usesOf', { needle: r.needle, count: r.includes.length }) + (r.complete ? '' : ' ' + t('incomplete')) }));
+            var ul = el('ul', { 'class': 'a4-code-list' });
+            r.includes.forEach(function (i) {
+                ul.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn', title: i.text, onclick: function () {
+                    openFile(i.path).then(function () { if (state.editor) { state.editor.revealLineInCenter(i.line); state.editor.setPosition({ lineNumber: i.line, column: 1 }); } });
+                } }, [icon('references'), el('span', { 'class': 'a4-code-name', text: i.path + ':' + i.line })])]));
+            });
+            host.appendChild(ul);
+            (r.rules || []).forEach(function (p) {
+                host.appendChild(el('p', { 'class': 'a4-code-note' }, [el('strong', { text: p.source }), ' (' + (p.role === 'base' ? t('base') : t('rule') + ' ' + p.rule) + ')']));
+            });
+        }).catch(function (err) { clear(host); failed(err); });
+    }
+
+    function symbolCrumb() {
+        var tab = activeTab();
+        if (!tab || !tab.model || !state.lang || !state.editor) {
+            return;
+        }
+        var line = state.editor.getPosition().lineNumber;
+        state.lang.outline(tab.model).then(function (symbols) {
+            var path = [];
+            (function walk(list) {
+                list.forEach(function (s) {
+                    if (s.range.startLineNumber <= line && s.range.endLineNumber >= line) {
+                        path.push(s.name.split(' ')[0]);
+                        walk(s.children || []);
+                    }
+                });
+            }(symbols));
+            renderCrumbs(path);
+        });
+    }
+
+    // The override wizard: a rule and its template, the target chosen per action
+    function overrideWizard(source) {
+        api('overrideTargets').then(function (r) {
+            var src = el('input', { id: 'a4-code-ow-source', type: 'text', 'class': 'a4-code-input', value: source || '/node/view/full.tpl' });
+            var name = el('input', { id: 'a4-code-ow-name', type: 'text', 'class': 'a4-code-input', value: '' });
+            var target = el('select', { id: 'a4-code-ow-target', 'class': 'a4-code-input' }, r.targets.map(function (x) { return el('option', { value: x.spec, text: x.label }); }));
+            var sa = el('select', { id: 'a4-code-ow-sa', 'class': 'a4-code-input' }, state.bootstrap.siteAccesses.map(function (x) { return el('option', { value: x, text: x }); }));
+            if (state.siteAccess) { sa.value = state.siteAccess; }
+            var rows = [];
+            var conds = el('div', { 'class': 'a4-code-field' }, [el('span', { 'class': 'a4-code-label', text: t('conditions') })]);
+            for (var i = 0; i < 3; i++) {
+                var k = el('select', { 'class': 'a4-code-input', 'aria-label': t('conditionKey', { n: i + 1 }) }, [el('option', { value: '', text: '-' })].concat(r.keys.map(function (x) { return el('option', { value: x, text: x }); })));
+                var v = el('input', { type: 'text', 'class': 'a4-code-input', 'aria-label': t('conditionValue', { n: i + 1 }) });
+                if (i === 0) { k.value = 'class_identifier'; }
+                rows.push([k, v]);
+                conds.appendChild(el('div', { 'class': 'a4-code-pair' }, [k, v]));
+            }
+            var result = el('div', { 'class': 'a4-code-wizard-result', role: 'status' });
+            function request() {
+                var c = {};
+                rows.forEach(function (row) { if (row[0].value && row[1].value) { c[row[0].value] = row[1].value; } });
+                return { source: src.value, name: name.value, conditions: c, target: target.value, siteAccess: sa.value };
+            }
+            function plan() {
+                clear(result);
+                result.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+                api('overridePlan', request()).then(function (p) {
+                    clear(result);
+                    result.appendChild(el('p', {}, [el('strong', { text: p.path }), p.from ? ' (' + t('copyOf', { file: p.from }) + ')' : '']));
+                    result.appendChild(el('pre', { 'class': 'a4-code-diff', text: p.diff || '' }));
+                    p.problems.forEach(function (x) { result.appendChild(el('p', { 'class': 'a4-code-note is-warn', text: x })); });
+                }).catch(function (err) { clear(result); result.appendChild(el('p', { 'class': 'a4-code-note is-warn', text: err.message })); });
+                return false;
+            }
+            modal(t('newOverride'), [
+                el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-ow-source', 'class': 'a4-code-label', text: t('sourceTemplate') }), src]),
+                conds,
+                el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-ow-name', 'class': 'a4-code-label', text: t('ruleName') }), name]),
+                el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-ow-target', 'class': 'a4-code-label', text: t('ruleTarget') }), target]),
+                el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-ow-sa', 'class': 'a4-code-label', text: t('siteAccess') }), sa]),
+                result
+            ], [{ label: t('preview'), run: plan }, { label: t('createOverride'), primary: true, run: function () {
+                api('overrideApply', request()).then(function (p) {
+                    (p.output || []).forEach(function (l) { log(l); });
+                    announce(t('overrideCreated', { name: p.name }));
+                    openFile(p.path);
+                }).catch(failed);
+            } }]);
         }).catch(failed);
     }
 
@@ -664,7 +805,7 @@
     // TPL (Exponential templates): {...} blocks with functions, $variables, |operators, strings, {* comments *}, around HTML
     function registerTpl(monaco) {
         monaco.languages.register({ id: 'exptpl', extensions: ['.tpl'], aliases: ['Exponential template', 'tpl'] });
-        monaco.languages.setMonarchTokensProvider('exptpl', {
+        var tplTokens = {
             defaultToken: '',
             functions: ['if', 'elseif', 'else', 'foreach', 'while', 'do', 'for', 'def', 'set', 'undef', 'let', 'default', 'include',
                 'section', 'switch', 'case', 'cache-block', 'append-block', 'run-once', 'delimiter', 'break', 'continue', 'skip',
@@ -702,7 +843,12 @@
                     [/\s+/, '']
                 ]
             }
-        });
+        };
+        monaco.languages.setMonarchTokensProvider('exptpl', tplTokens);
+        if (!monaco.languages.getLanguages().some(function (l) { return l.id === 'smarty'; })) {
+            monaco.languages.register({ id: 'smarty', extensions: ['.stpl'], aliases: ['Smarty template'] });
+        }
+        monaco.languages.setMonarchTokensProvider('smarty', tplTokens);
         monaco.languages.setLanguageConfiguration('exptpl', {
             comments: { blockComment: ['{*', '*}'] },
             brackets: [['{', '}'], ['(', ')'], ['[', ']']],
@@ -776,6 +922,20 @@
             var tab = activeTab();
             if (tab) { changed(tab); }
         });
+        if (window.expCodeLanguage) {
+            state.lang = window.expCodeLanguage({
+                monaco: monaco, api: api, t: t, log: log,
+                openFile: function (path) { return openFile(path); },
+                activeTab: activeTab,
+                editor: function () { return state.editor; },
+                siteAccess: function () { return state.siteAccess; },
+                setProblems: function (tab) { if (tab.path === state.active) { renderProblems(allProblems(tab)); } }
+            });
+        }
+        state.editor.onDidChangeCursorPosition(function () {
+            window.clearTimeout(state.crumbTimer);
+            state.crumbTimer = window.setTimeout(symbolCrumb, 300);
+        });
         // the admin's light/dark switch
         new MutationObserver(function () {
             defineThemes(monaco);
@@ -836,6 +996,9 @@
             }
             state.tabs.push(tab);
             activate(path);
+            if (state.lang) {
+                state.lang.opened(tab);
+            }
             if (draft && draft.outdated) {
                 log(path + ': ' + t('draftOutdated'), 'warn');
             }
@@ -902,7 +1065,10 @@
         renderBanner();
         renderStatus();
         renderFileRules();
-        renderProblems(tab && tab.problems ? tab.problems : []);
+        renderProblems(tab ? allProblems(tab) : []);
+        if (state.view === 'outline') {
+            outlineView();
+        }
         fit();
     }
 
@@ -931,13 +1097,13 @@
         });
     }
 
-    function renderCrumbs() {
+    function renderCrumbs(symbols) {
         clear(ui.crumbs);
         var tab = activeTab();
         if (!tab) {
             return;
         }
-        var parts = tab.virtual ? [tab.name] : tab.path.split('/');
+        var parts = (tab.virtual ? [tab.name] : tab.path.split('/')).concat(symbols || []);
         var ol = el('ol', {});
         parts.forEach(function (p, i) {
             ol.appendChild(el('li', { 'aria-current': i === parts.length - 1 ? 'page' : null, text: p }));
@@ -988,6 +1154,9 @@
         renderStatus();
         if (tab.virtual) {
             return;
+        }
+        if (state.lang) {
+            state.lang.changed(tab);
         }
         window.clearTimeout(saveTimer);
         if (tab.dirty && !tab.publishing && state.settings['files.autoSaveDraft'] !== 'off' && !tab.file.readOnly) {
@@ -1129,18 +1298,24 @@
         }
     }
 
+    function allProblems(tab) {
+        return [].concat(tab.problems || [], tab.liveProblems || [], tab.runtimeProblems || []);
+    }
+
     function renderProblems(problems) {
         clear(ui.problems);
         var tab = activeTab();
         problems.forEach(function (p) {
-            ui.problems.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn', onclick: function () {
+            ui.problems.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn' + (p.severity === 'error' ? ' is-error' : ''), onclick: function () {
                 if (state.editor && p.line) { state.editor.revealLineInCenter(p.line); state.editor.setPosition({ lineNumber: p.line, column: 1 }); state.editor.focus(); }
             } }, [icon(p.severity === 'error' ? 'error' : 'warning'), el('span', { text: (p.line ? p.line + ': ' : '') + p.message + ' (' + p.source + ')' })])]));
         });
         if (state.monaco && tab && tab.model) {
             state.monaco.editor.setModelMarkers(tab.model, 'exp-code', problems.map(function (p) {
-                return { severity: p.severity === 'error' ? state.monaco.MarkerSeverity.Error : state.monaco.MarkerSeverity.Warning,
-                    message: p.message, source: p.source, startLineNumber: p.line || 1, endLineNumber: p.line || 1, startColumn: 1, endColumn: 1000 };
+                var sev = p.severity === 'error' ? state.monaco.MarkerSeverity.Error : p.severity === 'warning' ? state.monaco.MarkerSeverity.Warning : state.monaco.MarkerSeverity.Info;
+                var col = p.column || 1;
+                return { severity: sev, message: p.message, source: p.source, startLineNumber: p.line || 1, endLineNumber: p.line || 1,
+                    startColumn: col, endColumn: p.endColumn && p.endColumn > col ? p.endColumn : (col > 1 ? col + 1 : 1000) };
             }));
         }
         var b = ui.panelTabs.querySelector('[data-panel=problems]');
@@ -1283,6 +1458,11 @@
         ['code.publish', 'publish', function () { publishDialog(); }],
         ['code.compare', 'compare', function () { compare(); }],
         ['code.reveal', 'reveal', function () { revealLine(); }],
+        ['code.checkFile', 'checkFile', function () { var tab = activeTab(); if (tab && state.lang) { state.lang.check(tab).then(function () { showPanel('problems'); }); } }],
+        ['code.newOverride', 'newOverride', function () { var tab = activeTab(); var src = tab && tab.file && tab.file.overrides && tab.file.overrides[0] ? tab.file.overrides[0].source : ''; overrideWizard(src); }],
+        ['editor.formatDocument', 'formatDocument', function () { if (state.editor) { state.editor.getAction('editor.action.formatDocument').run(); } }],
+        ['editor.goToDefinition', 'goToDefinition', function () { if (state.editor) { state.editor.getAction('editor.action.revealDefinition').run(); } }],
+        ['workbench.view.outline', 'outline', function () { showView('outline'); }],
         ['workbench.closeEditor', 'closeEditor', function () { if (state.active) { closeTab(state.active); } }],
         ['workbench.toggleSidebar', 'toggleSidebar', function () { toggleSide(); }],
         ['workbench.togglePanel', 'togglePanel', function () { togglePanel(); }],
@@ -1303,7 +1483,8 @@
         ['ctrl+shift+p', 'workbench.commandPalette'], ['f1', 'workbench.commandPalette'], ['ctrl+p', 'workbench.quickOpen'],
         ['ctrl+s', 'code.saveDraft'], ['ctrl+alt+p', 'code.publish'], ['ctrl+w', 'workbench.closeEditor'], ['ctrl+b', 'workbench.toggleSidebar'],
         ['ctrl+j', 'workbench.togglePanel'], ['ctrl+k z', 'workbench.focusMode'], ['ctrl+,', 'workbench.openSettings'],
-        ['ctrl+k ctrl+s', 'workbench.openKeybindings'], ['ctrl+shift+e', 'workbench.view.explorer'], ['ctrl+alt+g', 'code.goToUrl']
+        ['ctrl+k ctrl+s', 'workbench.openKeybindings'], ['ctrl+shift+e', 'workbench.view.explorer'], ['ctrl+alt+g', 'code.goToUrl'],
+        ['shift+alt+f', 'editor.formatDocument'], ['ctrl+alt+o', 'workbench.view.outline'], ['ctrl+alt+n', 'code.newOverride']
     ];
 
     function setTheme(choice) {
