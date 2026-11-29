@@ -229,9 +229,11 @@
         } else {
             var rect = root.getBoundingClientRect();
             var top = rect.top + window.pageYOffset;
-            // what the admin frame draws below the workbench (footer, margins) stays on screen too
+            // what the admin frame draws below the workbench (footer, margins) stays on screen too; where a side
+            // column is taller than the window (the classic admin), the page scrolls anyway and the workbench keeps
+            // its minimum height inside the window
             var below = Math.max(0, document.documentElement.scrollHeight - (top + rect.height));
-            var h = Math.max(360, window.innerHeight - top - below - 4);
+            var h = Math.max(360, Math.min(window.innerHeight - top - 4, window.innerHeight - top - below - 4));
             root.style.setProperty('--a4-code-height', h + 'px');
         }
         if (state.editor) {
