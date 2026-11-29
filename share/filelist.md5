@@ -48,13 +48,13 @@ a1ae7eea7f66438a393000af03c47f26  classes/expcodeupgradestepdrafttable.php
 cbcdb2421dae8bf1ad180f054867fc64  classes/expcodeusersettings.php
 78975f78abc6418e3f891a449ae4ff1d  classes/expcodeworkspace.php
 c4feda2232b848f6d31d368563dc869e  classes/expcodewsserver.php
-e8d2be444d8659213f60ce71daee31b4  classes/runnable/views/visual/code.php
+d27d2bc3030b74a87c742f2ff4765a16  classes/runnable/views/visual/code.php
 ffefdbfefc8fb79179e03caa944b571e  classes/runnable/views/visual/codeapi.php
 2769054409dc786ac2022b4dbf1ecc18  classes/runnable/views/visual/codepreviewrender.php
 a4c757f6469c86b0af813b1ebdeddcba  classes/runnable/views/visual/codereauth.php
 a3ba28e7b3c21a8108faefbbd3b69aab  composer.json
 beedb7cdae6c6b2f210cc8167b26c1fb  design/standard/javascript/exp_code/language.js
-e7baa2a98efee170da813ae7c80c657b  design/standard/javascript/exp_code/workbench.js
+5abf1c3b9b9b6da2b541e1d56dcf1d07  design/standard/javascript/exp_code/workbench.js
 270775d1d619c41a5102b7a7928ea59c  design/standard/stylesheets/modules/code.css
 a80e4a2193a25fe5e0c893233ffb51b8  design/standard/templates/tabs/exp_code.tpl
 0ff1e630232b026d06f535a2b01d1c1a  design/standard/templates/tabs/exp_code_header.tpl
