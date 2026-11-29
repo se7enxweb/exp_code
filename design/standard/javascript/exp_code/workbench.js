@@ -644,7 +644,7 @@
             timelineSection(tab);
         }
         if (/\/templates\/.+\.tpl$/.test(tab.path)) {
-            var used = el('div', { 'class': 'a4-code-rules' });
+            var used = el('div', { 'class': 'a4-code-rules a4-code-used' });
             ui.sideBody.appendChild(el('h3', { 'class': 'a4-code-h3', text: t('whereUsed') }));
             ui.sideBody.appendChild(el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-code-side-btn', onclick: function () { whereUsed(tab, used); } }, [t('findUses')]));
             ui.sideBody.appendChild(used);
