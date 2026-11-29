@@ -102,14 +102,31 @@ class expCodeSecrets
     {
         $values = array();
         // PHP: define( 'NAME', 'value' ) and 'name' => 'value'
+        $php = false;
         if ( preg_match_all( '/(?:define\s*\(\s*([\'"])([A-Za-z0-9_.\-]+)\1\s*,\s*|([\'"])([A-Za-z0-9_.\-]+)\3\s*=>\s*)([\'"])((?:\\\\.|(?!\5).)*)\5/', $line, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) )
         {
+            $php = true;
             foreach ( $m as $match )
             {
                 $key = $match[2][0] !== '' ? $match[2][0] : $match[4][0];
                 if ( $match[6][0] !== '' && $this->isSecretKey( $key ) )
                     $values[] = array( 'key' => $key, 'offset' => $match[6][1], 'length' => strlen( $match[6][0] ) );
             }
+        }
+        // PHP: const NAME = 'value' (also typed class constants), $name = and ->name = 'value' (variables, properties)
+        if ( preg_match_all( '/(?:\bconst\s+(?:[A-Za-z_\\\\?|]+\s+)?([A-Za-z0-9_]+)|(?:\$|->)([A-Za-z0-9_]+))\s*=\s*([\'"])((?:\\\\.|(?!\3).)*)\3/', $line, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) )
+        {
+            $php = true;
+            foreach ( $m as $match )
+            {
+                $key = $match[1][0] !== '' ? $match[1][0] : $match[2][0];
+                if ( $match[4][0] !== '' && $this->isSecretKey( $key ) )
+                    $values[] = array( 'key' => $key, 'offset' => $match[4][1], 'length' => strlen( $match[4][0] ) );
+            }
+        }
+        if ( $php )
+        {
+            usort( $values, function ( $x, $y ) { return $x['offset'] - $y['offset']; } );
             return $values;
         }
         // INI and environment files: Key=value, Key[]=value, export KEY=value, YAML key: value

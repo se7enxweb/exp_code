@@ -46,6 +46,24 @@ class expCodeSecretsTest extends TestCase
         $this->assertStringContainsString( "'user' => 'u'", $m['text'] );
     }
 
+    public function testMasksPhpConstantsVariablesAndProperties()
+    {
+        $s = $this->secrets();
+        $php = "<?php\nclass C {\n    const DB_PASSWORD = 'c-1';\n    public const string API_KEY = \"c-2\";\n    private \$token = 'c-3';\n"
+             . "    const VERSION = '6.0';\n    function f() { \$this->clientSecret = 'c-4'; \$name = 'n'; \$dbPassword = 'c-5'; }\n}\n";
+        $m = $s->mask( $php, 'config.php' );
+        $this->assertSame( 5, $m['count'] );
+        foreach ( array( 'c-1', 'c-2', 'c-3', 'c-4', 'c-5' ) as $v )
+            $this->assertStringNotContainsString( $v, $m['text'] );
+        $this->assertStringContainsString( "const VERSION = '6.0'", $m['text'] );
+        $this->assertStringContainsString( "\$name = 'n'", $m['text'] );
+        // Phpactor's hover text of a class constant (masked by the API with a .php name)
+        $hover = "### C :: DB_PASSWORD\n\n```php\n<?php public const DB_PASSWORD = \"c-1\";\n```";
+        $this->assertStringNotContainsString( 'c-1', $s->mask( $hover, 'hover.php' )['text'] );
+        // the values come back on publish, in order, also two on one line
+        $this->assertSame( $php, $s->unmask( $m['text'], $php, 'config.php' ) );
+    }
+
     public function testTemplatesAreNotScanned()
     {
         $this->assertSame( 0, $this->secrets()->mask( "Password=x", 'design/a.tpl' )['count'] );
