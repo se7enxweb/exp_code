@@ -78,9 +78,9 @@ $FunctionList['read'] = $expCodeScope;
 $FunctionList['edit'] = $expCodeScope;
 // Publish drafts to the files (with a backup and a git commit)
 $FunctionList['publish'] = $expCodeScope;
-// Choose the commit message and author; later the Source Control view
+// Choose the commit message and author, the Source Control view, the forge panel (pull requests, reviews, proposals)
 $FunctionList['git'] = array();
-// The terminal (a later package)
+// The terminal and code-server (only with code.ini [ShellSettings] Shell=enabled; administrators only)
 $FunctionList['shell'] = array();
 // Open secret files and reveal secret values
 $FunctionList['secrets'] = array();
