@@ -703,6 +703,31 @@ html.a4-code-focus body {
   gap: var(--a4-space-1);
 }
 
+.a4-code-forge-tabs {
+  flex-wrap: wrap;
+  padding: var(--a4-space-1) var(--a4-space-3);
+}
+
+.a4-code-forge-tabs .a4-btn[aria-pressed=true] {
+  border-color: var(--a4-accent);
+}
+
+.a4-code-forge-body {
+  margin: 0 var(--a4-space-3) var(--a4-space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.a4-code-forge-comment {
+  border-left: 2px solid var(--a4-line-strong);
+  margin: var(--a4-space-2) var(--a4-space-3);
+}
+
+.a4-code-forge-input {
+  min-height: calc(3 * var(--a4-control-h));
+  padding: var(--a4-space-1) var(--a4-space-2);
+}
+
 /* Panel */
 .a4-code-panel {
   display: flex;

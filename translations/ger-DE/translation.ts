@@ -824,6 +824,82 @@
         <translation>%count bearbeiten</translation>
     </message>
     <message>
+        <source>Pull requests and issues</source>
+        <translation>Pull Requests und Issues</translation>
+    </message>
+    <message>
+        <source>Pull requests</source>
+        <translation>Pull Requests</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Issues</translation>
+    </message>
+    <message>
+        <source>Propose</source>
+        <translation>Vorschlagen</translation>
+    </message>
+    <message>
+        <source>Nothing open.</source>
+        <translation>Nichts offen.</translation>
+    </message>
+    <message>
+        <source>Files changed</source>
+        <translation>Geänderte Dateien</translation>
+    </message>
+    <message>
+        <source>Comments</source>
+        <translation>Kommentare</translation>
+    </message>
+    <message>
+        <source>Add a comment</source>
+        <translation>Kommentar hinzufügen</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Kommentieren</translation>
+    </message>
+    <message>
+        <source>Commented on #%number</source>
+        <translation>#%number kommentiert</translation>
+    </message>
+    <message>
+        <source>Open on the forge</source>
+        <translation>Auf der Forge öffnen</translation>
+    </message>
+    <message>
+        <source>Proposing changesets is disabled (code.ini [ForgeSettings] AllowPush).</source>
+        <translation>Das Vorschlagen von Changesets ist ausgeschaltet (code.ini [ForgeSettings] AllowPush).</translation>
+    </message>
+    <message>
+        <source>A published changeset as a pull request: a branch at its commit is pushed to the forge and a pull request opened against the base branch.</source>
+        <translation>Ein veröffentlichtes Changeset als Pull Request: ein Branch an seinem Commit wird zur Forge gepusht und ein Pull Request gegen den Basis-Branch geöffnet.</translation>
+    </message>
+    <message>
+        <source>Branch</source>
+        <translation>Branch</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <source>Pull request #%number opened</source>
+        <translation>Pull Request #%number geöffnet</translation>
+    </message>
+    <message>
+        <source>No repository of the workspace has a configured forge (code.ini [ForgeSettings] Forges).</source>
+        <translation>Kein Repository des Arbeitsbereichs hat eine eingerichtete Forge (code.ini [ForgeSettings] Forges).</translation>
+    </message>
+    <message>
+        <source>Open in code-server</source>
+        <translation>In code-server öffnen</translation>
+    </message>
+    <message>
+        <source>code-server opened in a new window (signed in once through the proxy)</source>
+        <translation>code-server in neuem Fenster geöffnet (einmalig über den Proxy angemeldet)</translation>
+    </message>
+    <message>
         <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
         <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
     </message>
@@ -1054,6 +1130,54 @@
     <message>
         <source>A merge conflict is not resolved yet.</source>
         <translation>Ein Merge-Konflikt ist noch nicht gelöst.</translation>
+    </message>
+    <message>
+        <source>No forge is configured for this repository (code.ini [ForgeSettings] Forges).</source>
+        <translation>Für dieses Repository ist keine Forge eingerichtet (code.ini [ForgeSettings] Forges).</translation>
+    </message>
+    <message>
+        <source>The comment is empty or too long.</source>
+        <translation>Der Kommentar ist leer oder zu lang.</translation>
+    </message>
+    <message>
+        <source>Pushing to the forge is disabled (code.ini [ForgeSettings] AllowPush).</source>
+        <translation>Das Pushen zur Forge ist ausgeschaltet (code.ini [ForgeSettings] AllowPush).</translation>
+    </message>
+    <message>
+        <source>The change has no commit in this repository.</source>
+        <translation>Die Änderung hat keinen Commit in diesem Repository.</translation>
+    </message>
+    <message>
+        <source>The branch name is not valid.</source>
+        <translation>Der Branch-Name ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The branch could not be made: %error</source>
+        <translation>Der Branch konnte nicht angelegt werden: %error</translation>
+    </message>
+    <message>
+        <source>The push failed: %error</source>
+        <translation>Der Push ist fehlgeschlagen: %error</translation>
+    </message>
+    <message>
+        <source>code-server is disabled (code.ini [CodeServerSettings] CodeServer).</source>
+        <translation>code-server ist ausgeschaltet (code.ini [CodeServerSettings] CodeServer).</translation>
+    </message>
+    <message>
+        <source>code-server has no address (code.ini [CodeServerSettings] ProxyUrl).</source>
+        <translation>code-server hat keine Adresse (code.ini [CodeServerSettings] ProxyUrl).</translation>
+    </message>
+    <message>
+        <source>The forge did not answer: %error</source>
+        <translation>Die Forge hat nicht geantwortet: %error</translation>
+    </message>
+    <message>
+        <source>The forge answered %status: %error</source>
+        <translation>Die Forge antwortete %status: %error</translation>
+    </message>
+    <message>
+        <source>Unknown forge type.</source>
+        <translation>Unbekannter Forge-Typ.</translation>
     </message>
     <message>
         <source>Nothing to publish.</source>

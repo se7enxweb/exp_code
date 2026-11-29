@@ -273,6 +273,40 @@ runuser -u <site user> -- ./console exp:code:ws --listen=127.0.0.1:18791
 As a systemd service of the site's user, behind the web server (`wss://` path to `127.0.0.1:18791`), with
 `WebSocketUrl=wss://admin.example.com/exp-code-ws` in code.ini. It refuses to run as root.
 
+## Forges and code-server
+
+### Pull requests and issues
+
+"Pull requests and issues" in the activity bar (the `git` policy) works with the forge of each repository of the
+workspace: GitHub, GitLab (merge requests) and Gitea or Forgejo, behind one interface. A forge is configured in
+`code.ini [ForgeSettings] Forges[]` (`id;type;API address;web host;secret name`); the token is a secret of the
+kernel's secret store (Setup > Secrets), never a setting, and never appears in a message. A repository belongs to
+the forge whose host its remote `origin` names.
+
+- **Pull requests**: the open ones; one opens with its branch, description, the files changed (each with its diff)
+  and the comments and review comments; a comment can be added.
+- **Issues**: the open ones, opened on the forge.
+- **Propose**: a published changeset becomes a pull request: a branch at the changeset's commit is pushed to
+  `PushRemote` and a pull (merge) request opened against `BaseBranch`. Pushing is off by default
+  (`AllowPush=disabled`) and asks "Verify it's you".
+
+### code-server
+
+For administrators who want the full editor of Visual Studio Code's open-source core in the browser:
+
+```
+./console exp:code:install code-server --apply      pinned 4.145.0, SHA-256 checked, into var/lib/code-server
+./console exp:code:install phpactor --apply         pinned 2026.10.07.0 (the PHP language server of a later step)
+runuser -u <site user> -- ./console exp:code:server  code-server on 127.0.0.1, behind its single sign-on proxy
+```
+
+With `[CodeServerSettings] CodeServer=enabled` and `ProxyUrl` (the proxy as the browser reaches it, through the web
+server), "Open in code-server" (command palette) opens it in a new window. code-server itself has no password and
+listens on 127.0.0.1 only; the proxy lets a browser in only with a one-time ticket the workbench issues (to an
+administrator with the shell policy, after "Verify it's you", bound to the session cookie), then with its own cookie
+(`exp_code_cs`, HttpOnly, SameSite=Strict, Secure by default, `SessionSeconds` long). code-server has the same power
+as the terminal: it runs as the web site's user, never root.
+
 ## Overrides both ways
 
 - **From a file to its rules**: for a design file the Overrides view lists where it stands: the base template of a

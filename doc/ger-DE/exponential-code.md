@@ -288,6 +288,40 @@ runuser -u <Website-Benutzer> -- ./console exp:code:ws --listen=127.0.0.1:18791
 Als systemd-Dienst des Website-Benutzers hinter dem Webserver (`wss://`-Pfad auf `127.0.0.1:18791`), mit
 `WebSocketUrl=wss://admin.example.com/exp-code-ws` in code.ini. Er verweigert den Start als root.
 
+## Forges und code-server
+
+### Pull Requests und Issues
+
+"Pull Requests und Issues" in der Aktivitätsleiste (Richtlinie `git`) arbeitet mit der Forge jedes Repositorys des
+Arbeitsbereichs: GitHub, GitLab (Merge Requests) und Gitea oder Forgejo, über eine gemeinsame Schnittstelle. Eine Forge
+wird in `code.ini [ForgeSettings] Forges[]` eingerichtet (`ID;Typ;API-Adresse;Web-Host;Name des Geheimnisses`); das
+Token ist ein Geheimnis des Kernel-Geheimnisspeichers (Setup > Geheimnisse), nie eine Einstellung, und erscheint in
+keiner Meldung. Ein Repository gehört zur Forge, deren Host sein Remote `origin` nennt.
+
+- **Pull Requests**: die offenen; einer öffnet mit Branch, Beschreibung, geänderten Dateien (jede mit Diff) und den
+  Kommentaren und Review-Kommentaren; ein Kommentar kann hinzugefügt werden.
+- **Issues**: die offenen, geöffnet auf der Forge.
+- **Vorschlagen**: ein veröffentlichtes Changeset wird ein Pull Request: ein Branch an seinem Commit wird zu
+  `PushRemote` gepusht und ein Pull (Merge) Request gegen `BaseBranch` geöffnet. Pushen ist ausgeschaltet
+  (`AllowPush=disabled`) und fragt "Identität bestätigen".
+
+### code-server
+
+Für Administratoren, die den vollen Editor des quelloffenen Kerns von Visual Studio Code im Browser wollen:
+
+```
+./console exp:code:install code-server --apply      fest 4.145.0, SHA-256 geprüft, nach var/lib/code-server
+./console exp:code:install phpactor --apply         fest 2026.10.07.0 (der PHP-Sprachserver eines späteren Schritts)
+runuser -u <Website-Benutzer> -- ./console exp:code:server  code-server auf 127.0.0.1, hinter seinem Single-Sign-on-Proxy
+```
+
+Mit `[CodeServerSettings] CodeServer=enabled` und `ProxyUrl` (der Proxy, wie der Browser ihn über den Webserver
+erreicht) öffnet "In code-server öffnen" (Befehlspalette) ihn in einem neuen Fenster. code-server hat kein eigenes
+Passwort und hört nur auf 127.0.0.1; der Proxy lässt einen Browser nur mit einem Einmal-Ticket der Arbeitsfläche herein
+(für einen Administrator mit der Richtlinie shell, nach "Identität bestätigen", an das Sitzungs-Cookie gebunden), danach
+mit seinem eigenen Cookie (`exp_code_cs`, HttpOnly, SameSite=Strict, standardmäßig Secure, `SessionSeconds` lang).
+code-server hat dieselbe Macht wie das Terminal: er läuft als Benutzer der Website, nie als root.
+
 ## Overrides in beide Richtungen
 
 - **Von der Datei zu ihren Regeln**: Für eine Design-Datei zeigt die Ansicht Overrides, wo sie steht: als

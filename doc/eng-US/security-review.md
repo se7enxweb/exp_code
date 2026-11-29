@@ -46,6 +46,18 @@ why it is off by default, limited to administrators and recorded.
 | 19 | Transport | `ws://` in the sandbox. | Production uses `wss://` through the web server's proxy (`WebSocketUrl`); the ticket in the query string is single use and expires in 60 s, so a proxy log cannot replay it. | documented |
 | 20 | Merge bases | Bases of drafts kept on disk. | Kept masked (secret values never written), 0600, named by their hash. | code review |
 
+## Addendum: forges and code-server (C6)
+
+| # | Area | Finding or design | Resolution |
+|---|---|---|---|
+| 21 | Forge tokens | Tokens in settings or messages. | Tokens live only in the secret store (by name in code.ini); every forge error is scrubbed of the token; requests verify TLS, follow no redirect, allow only HTTP(S), time out after 20 s. |
+| 22 | Pushing | A push from the workbench reaches a public forge. | Off by default (`AllowPush=disabled`); needs the git policy, the publish policy for every file of the changeset and "Verify it's you"; pushes only the new branch (never main, never force) to the configured remote. |
+| 23 | Forge panel access | Reading pull requests and commenting. | The git policy; designers and editors get 403. Comments are audited (`system.code.forge.comment`), proposals too (`system.code.forge.propose`). |
+| 24 | code-server access | code-server is a full editor and terminal as the site user. | Off by default; the same requirements as the terminal (Administrator, shell policy, "Verify it's you"); listens on 127.0.0.1 without a password of its own; reachable only through the proxy. |
+| 25 | Proxy sign-in | Session fixation, a leaked sign-in address. | The one-time ticket (60 s) is bound to the administration's session cookie; the proxy then sets its own random cookie (only its hash stored, 0600), HttpOnly, SameSite=Strict, Secure unless switched off for plain HTTP; the ticket is removed from the address by a redirect; the proxy's cookie is stripped before requests reach code-server. |
+| 26 | Proxy limits | Many or slow connections. | At most 512 connections; 10 s for the first request; 32 KB for its head. Accepted: unlike the terminal, a code-server sign-in is not renewed with the web session; it lasts `SessionSeconds` (8 h by default). |
+| 27 | Installed tools | A tampered download. | Pinned versions with SHA-256 sums checked against the digests the forge publishes; a mismatch installs nothing; HTTPS only, also for redirects. |
+
 ## Not covered here
 
 - Windows: the terminal needs ConPTY, which this release does not implement; on Windows `exp:code:ws` serves

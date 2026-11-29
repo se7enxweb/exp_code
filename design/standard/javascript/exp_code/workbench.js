@@ -162,7 +162,7 @@
         root.classList.add('is-ready');
         ui.live = el('div', { 'class': 'a4-sr-only', role: 'status', 'aria-live': 'polite' });
         ui.activity = el('div', { 'class': 'a4-code-activity', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': t('workspace') });
-        [['explorer', 'files', t('explorer')], ['outline', 'symbol-structure', t('outline')], ['overrides', 'layers', t('overrides')], ['drafts', 'git-pull-request-draft', t('drafts')], ['tokens', 'symbol-color', t('tokens')], ['scm', 'source-control', t('sourceControl')], ['search', 'search', t('search')]].forEach(function (v) {
+        [['explorer', 'files', t('explorer')], ['outline', 'symbol-structure', t('outline')], ['overrides', 'layers', t('overrides')], ['drafts', 'git-pull-request-draft', t('drafts')], ['tokens', 'symbol-color', t('tokens')], ['scm', 'source-control', t('sourceControl')], ['forge', 'git-pull-request', t('forge')], ['search', 'search', t('search')]].forEach(function (v) {
             var b = el('button', { type: 'button', 'class': 'a4-code-act', 'aria-pressed': 'false', 'data-view': v[0], 'aria-label': v[2], title: v[2],
                 onclick: function () { showView(v[0]); } }, [icon(v[1])]);
             ui.activity.appendChild(b);
@@ -352,6 +352,8 @@
             tokensView();
         } else if (view === 'scm') {
             scmView();
+        } else if (view === 'forge') {
+            forgeView();
         } else if (view === 'search') {
             searchView();
         }
@@ -1072,6 +1074,122 @@
             state.editor.revealLineInCenter(line);
             saveDraft(tab).then(function () { log(t('tokenChanged', { name: name, value: value })); showView('tokens'); });
         });
+    }
+
+    // ------------------------------------------------------------ C6: forges (GitHub, GitLab, Gitea), code-server
+
+    function forgeView() {
+        ui.sideTitle.textContent = t('forge');
+        if (!state.bootstrap.access.git.length) {
+            ui.sideBody.appendChild(el('p', { 'class': 'a4-code-note', text: t('needsGit') }));
+            return;
+        }
+        var repo = el('select', { 'class': 'a4-code-side-select', 'aria-label': t('repository') });
+        ui.sideTools.appendChild(repo);
+        var bar = el('div', { 'class': 'a4-code-toggles a4-code-forge-tabs', role: 'toolbar', 'aria-label': t('forge') });
+        var host = el('div', { 'class': 'a4-code-forge' });
+        ui.sideBody.appendChild(bar);
+        ui.sideBody.appendChild(host);
+        var mode = 'pulls';
+        var push = false;
+        [['pulls', t('pullRequests')], ['issues', t('issues')], ['propose', t('propose')]].forEach(function (m) {
+            bar.appendChild(el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', 'data-mode': m[0], 'aria-pressed': m[0] === mode ? 'true' : 'false',
+                onclick: function () {
+                    mode = m[0];
+                    Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+                    load();
+                } }, [m[1]]));
+        });
+        function load() {
+            clear(host);
+            if (!repo.value && repo.options.length === 0) { return; }
+            if (mode === 'propose') { return proposeForm(); }
+            host.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+            api(mode === 'pulls' ? 'forgePulls' : 'forgeIssues', { repository: repo.value }).then(function (r) {
+                clear(host);
+                var items = mode === 'pulls' ? r.pulls : r.issues;
+                var ul = el('ul', { 'class': 'a4-code-list' });
+                items.forEach(function (it) {
+                    ul.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn', title: it.title, onclick: function () {
+                        if (mode === 'pulls') { pullDetail(it.number); } else { window.open(it.url, '_blank', 'noopener'); }
+                    } }, [icon(mode === 'pulls' ? 'git-pull-request' : 'issues'), el('span', { 'class': 'a4-code-palette-hint', text: '#' + it.number }),
+                        el('span', { 'class': 'a4-code-name', text: it.title }), el('span', { 'class': 'a4-tag', text: it.state })])]));
+                });
+                host.appendChild(items.length ? ul : el('p', { 'class': 'a4-code-note', text: t('nothingOpen') }));
+            }).catch(function (err) { clear(host); failed(err); });
+        }
+        function pullDetail(number) {
+            clear(host);
+            host.appendChild(el('p', { 'class': 'a4-code-note', text: t('loading') }));
+            api('forgePull', { repository: repo.value, number: number }).then(function (r) {
+                clear(host);
+                var p = r.pull;
+                host.appendChild(el('h3', { 'class': 'a4-code-h3', text: '#' + p.number + ' ' + p.title }));
+                host.appendChild(el('p', { 'class': 'a4-code-note', text: p.author + ' - ' + p.head + ' -> ' + p.base + ' - ' + p.state }));
+                if (p.body) { host.appendChild(el('p', { 'class': 'a4-code-forge-body', text: p.body })); }
+                host.appendChild(el('h3', { 'class': 'a4-code-h3', text: t('filesChanged') + ' (' + r.files.length + ')' }));
+                var fl = el('ul', { 'class': 'a4-code-list' });
+                r.files.forEach(function (f) {
+                    fl.appendChild(el('li', {}, [el('button', { type: 'button', 'class': 'a4-code-list-btn', onclick: function () {
+                        modal(f.path, [el('pre', { 'class': 'a4-code-diff', text: f.patch || '-' })], []);
+                    } }, [el('span', { 'class': 'a4-tag is-mono', text: f.status.charAt(0).toUpperCase() }), el('span', { 'class': 'a4-code-name', text: f.path })])]));
+                });
+                host.appendChild(fl);
+                host.appendChild(el('h3', { 'class': 'a4-code-h3', text: t('comments') + ' (' + r.comments.length + ')' }));
+                r.comments.forEach(function (c) {
+                    host.appendChild(el('div', { 'class': 'a4-code-forge-comment' }, [el('p', { 'class': 'a4-code-note', text: c.author + (c.path ? ' - ' + c.path + ':' + c.line : '') }),
+                        el('p', { 'class': 'a4-code-forge-body', text: c.body })]));
+                });
+                var box = el('textarea', { id: 'a4-code-forge-comment', 'class': 'a4-code-input a4-code-forge-input', rows: '3' });
+                host.appendChild(el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-forge-comment', 'class': 'a4-code-label', text: t('addComment') }), box,
+                    el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-btn-primary', onclick: function () {
+                        if (!box.value.trim()) { return; }
+                        api('forgeComment', { repository: repo.value, number: number, body: box.value }).then(function () {
+                            log(t('commented', { number: number }), 'ok');
+                            pullDetail(number);
+                        }).catch(failed);
+                    } }, [t('comment')]),
+                    el('a', { href: p.url, target: '_blank', rel: 'noopener', 'class': 'a4-btn a4-btn-small' }, [icon('link-external'), ' ' + t('openOnForge')])]));
+            }).catch(function (err) { clear(host); failed(err); });
+        }
+        function proposeForm() {
+            if (!push) {
+                host.appendChild(el('p', { 'class': 'a4-code-note', text: t('pushDisabled') }));
+                return;
+            }
+            api('changesets').then(function (r) {
+                var pick = el('select', { id: 'a4-code-pr-journal', 'class': 'a4-code-input' }, r.journal.filter(function (e) { return !e.reverted && e.commits.length; }).map(function (e) {
+                    return el('option', { value: e.id, text: (e.name || e.paths[0]) + ' (' + e.commits.join(', ') + ')' });
+                }));
+                var branch = el('input', { id: 'a4-code-pr-branch', type: 'text', 'class': 'a4-code-input', value: 'exp-code/' + new Date().toISOString().substring(0, 10) });
+                var title = el('input', { id: 'a4-code-pr-title', type: 'text', 'class': 'a4-code-input' });
+                host.appendChild(el('p', { 'class': 'a4-code-note', text: t('proposeExplain') }));
+                host.appendChild(el('div', { 'class': 'a4-code-field' }, [el('label', { 'for': 'a4-code-pr-journal', 'class': 'a4-code-label', text: t('changeset') }), pick,
+                    el('label', { 'for': 'a4-code-pr-branch', 'class': 'a4-code-label', text: t('branch') }), branch,
+                    el('label', { 'for': 'a4-code-pr-title', 'class': 'a4-code-label', text: t('title') }), title,
+                    el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-btn-primary', onclick: function () {
+                        api('forgePropose', { repository: repo.value, journal: pick.value, branch: branch.value, title: title.value }).then(function (x) {
+                            (x.output || []).forEach(function (l) { log(l, 'ok'); });
+                            announce(t('proposed', { number: x.pull.number }));
+                            mode = 'pulls';
+                            load();
+                        }).catch(failed);
+                    } }, [t('propose')])]));
+            }).catch(failed);
+        }
+        repo.addEventListener('change', load);
+        api('forgeRepos').then(function (r) {
+            push = r.push;
+            r.repositories.forEach(function (x) { repo.appendChild(el('option', { value: x.id, text: x.label + ' (' + x.forge + ': ' + x.project + ')' })); });
+            if (r.repositories.length) { load(); } else { host.appendChild(el('p', { 'class': 'a4-code-note', text: t('noForges') })); }
+        }).catch(failed);
+    }
+
+    function openCodeServer() {
+        api('codeServerLink').then(function (r) {
+            window.open(r.url, '_blank', 'noopener');
+            log(t('codeServerOpened'));
+        }).catch(failed);
     }
 
     // ------------------------------------------------------------ C5: soft locks, merge, co-editing, the terminal
@@ -2432,6 +2550,8 @@
         ['code.merge', 'merge', function () { mergeDraft(); }],
         ['code.coedit', 'coeditStart', function () { toggleCoedit(); }],
         ['code.terminal', 'terminal', function () { openTerminal(); }],
+        ['workbench.view.forge', 'forge', function () { showView('forge'); }],
+        ['code.openCodeServer', 'openCodeServer', function () { openCodeServer(); }],
         ['code.compareHead', 'compareHead', function () { var tab = activeTab(); if (tab && !tab.virtual) { diffHead(tab.path, 'M'); } }],
         ['code.timeline', 'timeline', function () { showView('outline'); }],
         ['workbench.view.tokens', 'tokens', function () { showView('tokens'); }],
