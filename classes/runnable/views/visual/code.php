@@ -1,0 +1,107 @@
+<?php
+/**
+ * The workbench of Exponential Code: visual/code[/<path>], visual/templatelist (the Overrides view) and
+ * visual/templateedit/<path> (that file). The page is the admin frame with the workbench filling its content area;
+ * everything else happens in workbench.js through visual/codeapi.
+ *
+ * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+ * @license GNU General Public License v2.0 (or any later version)
+ * @package exp_code
+ */
+
+namespace Exponential\View\Extension\ExpCode\Visual
+{
+
+class Code extends \Exponential\Runnable\ModuleView
+{
+    public function run( array $scope )
+    {
+        $Params = isset( $scope['Params'] ) ? $scope['Params'] : array();
+        $view = isset( $Params['FunctionName'] ) ? (string)$Params['FunctionName'] : 'code';
+        $parts = isset( $Params['Parameters'] ) ? (array)$Params['Parameters'] : array();
+        $open = '';
+        try
+        {
+            $open = \expCodeWorkspace::normalize( implode( '/', array_map( 'strval', $parts ) ) );
+        }
+        catch ( \expCodeException $e )
+        {
+            $open = '';
+        }
+        $siteAccess = isset( $Params['SiteAccess'] ) ? (string)$Params['SiteAccess'] : '';
+        $http = \eZHTTPTool::instance();
+        // the old template pages remembered the chosen siteaccess in the session; the workbench reads the same
+        if ( $siteAccess !== '' && in_array( $siteAccess, \expCodeOverrides::siteAccesses(), true ) )
+            $http->setSessionVariable( 'eZTemplateAdminCurrentSiteAccess', $siteAccess );
+        else
+            $siteAccess = (string)$http->sessionVariable( 'eZTemplateAdminCurrentSiteAccess', '' );
+
+        $assets = self::assetsBase();
+        $config = array(
+            'api' => self::url( '/visual/codeapi' ),
+            'base' => self::url( '/visual/code' ),
+            'token' => \expCodeApi::token(),
+            'monaco' => $assets['monaco'],
+            'codicons' => $assets['codicons'],
+            'open' => $open,
+            'view' => $view === 'templatelist' ? 'overrides' : 'explorer',
+            'filter' => isset( $Params['Filter'] ) ? (string)$Params['Filter'] : '',
+            'siteAccess' => $siteAccess,
+            'locale' => \eZLocale::instance()->localeCode(),
+            'strings' => \expCodeStrings::all(),
+            'tableMissing' => \expCodeSchema::exists() !== true,
+        );
+        $tpl = \eZTemplate::factory();
+        $tpl->setVariable( 'code_config', json_encode( $config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) );
+        $tpl->setVariable( 'codicons_css', $assets['codicons'] !== '' ? $assets['codicons'] . '/codicon.css' : '' );
+        $tpl->setVariable( 'monaco_loader', $assets['monaco'] !== '' ? $assets['monaco'] . '/loader.js' : '' );
+        $tpl->setVariable( 'table_missing', $config['tableMissing'] );
+        $Result = array();
+        $Result['content'] = $tpl->fetch( 'design:visual/code_workbench.tpl' );
+        $Result['path'] = array( array( 'url' => '/visual/templatelist', 'text' => \ezpI18n::tr( 'kernel/design', 'Template list' ) ),
+                                 array( 'url' => false, 'text' => \ezpI18n::tr( 'extension/exp_code', 'Exponential Code' ) ) );
+        $Result['title'] = \ezpI18n::tr( 'extension/exp_code', 'Exponential Code' );
+        return $this->viewResult( $Result, null );
+    }
+
+    /** @return string an address inside the site, as the browser needs it */
+    protected static function url( $path )
+    {
+        \eZURI::transformURI( $path );
+        return $path;
+    }
+
+    /**
+     * Where the browser finds the libraries of exponential_editor_assets: the folder of Monaco's "vs" and of codicons.
+     *
+     * @return array monaco, codicons ("" when missing)
+     */
+    public static function assetsBase()
+    {
+        $found = array( 'monaco' => '', 'codicons' => '' );
+        $root = \eZSys::rootDir();
+        $wwwDir = \eZSys::wwwDir();
+        foreach ( \eZExtension::activeExtensions() as $ext )
+        {
+            $lib = \eZExtension::baseDirectory() . '/' . $ext . '/design/standard/lib';
+            if ( !is_dir( $root . '/' . $lib ) )
+                continue;
+            foreach ( array( 'monaco' => 'monaco-editor', 'codicons' => 'codicons' ) as $key => $name )
+            {
+                if ( $found[$key] !== '' || !is_dir( $root . '/' . $lib . '/' . $name ) )
+                    continue;
+                $versions = array_values( array_filter( (array)scandir( $root . '/' . $lib . '/' . $name ), function ( $v ) { return preg_match( '/^\d+(\.\d+)*$/', $v ); } ) );
+                usort( $versions, 'version_compare' );
+                $version = end( $versions );
+                if ( !$version )
+                    continue;
+                $dir = $lib . '/' . $name . '/' . $version . ( $key === 'monaco' ? '/min/vs' : '/dist' );
+                if ( is_dir( $root . '/' . $dir ) )
+                    $found[$key] = $wwwDir . '/' . $dir;
+            }
+        }
+        return $found;
+    }
+}
+
+}

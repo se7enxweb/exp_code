@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.0" language="ger-DE">
+<context>
+    <name>extension/exp_code</name>
+    <message>
+        <source>Explorer</source>
+        <translation>Explorer</translation>
+    </message>
+    <message>
+        <source>Overrides</source>
+        <translation>Overrides</translation>
+    </message>
+    <message>
+        <source>Drafts</source>
+        <translation>Entwürfe</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>Open editors</source>
+        <translation>Geöffnete Editoren</translation>
+    </message>
+    <message>
+        <source>Open a file from the explorer, or press %key to go to a file.</source>
+        <translation>Öffnen Sie eine Datei im Explorer, oder drücken Sie %key, um zu einer Datei zu springen.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Wird geladen...</translation>
+    </message>
+    <message>
+        <source>Save draft</source>
+        <translation>Entwurf speichern</translation>
+    </message>
+    <message>
+        <source>Discard draft</source>
+        <translation>Entwurf verwerfen</translation>
+    </message>
+    <message>
+        <source>Publish</source>
+        <translation>Veröffentlichen</translation>
+    </message>
+    <message>
+        <source>Publish %file</source>
+        <translation>%file veröffentlichen</translation>
+    </message>
+    <message>
+        <source>Prefix</source>
+        <translation>Präfix</translation>
+    </message>
+    <message>
+        <source>Commit message</source>
+        <translation>Commit-Nachricht</translation>
+    </message>
+    <message>
+        <source>Author</source>
+        <translation>Autor</translation>
+    </message>
+    <message>
+        <source>Me</source>
+        <translation>Ich</translation>
+    </message>
+    <message>
+        <source>The installation</source>
+        <translation>Die Installation</translation>
+    </message>
+    <message>
+        <source>Use the suggested message</source>
+        <translation>Vorgeschlagene Nachricht verwenden</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Compare with the published file</source>
+        <translation>Mit der veröffentlichten Datei vergleichen</translation>
+    </message>
+    <message>
+        <source>%file: published (left) and your draft (right)</source>
+        <translation>%file: veröffentlicht (links) und Ihr Entwurf (rechts)</translation>
+    </message>
+    <message>
+        <source>Published %file</source>
+        <translation>%file veröffentlicht</translation>
+    </message>
+    <message>
+        <source>Draft saved</source>
+        <translation>Entwurf gespeichert</translation>
+    </message>
+    <message>
+        <source>Draft discarded</source>
+        <translation>Entwurf verworfen</translation>
+    </message>
+    <message>
+        <source>The file changed since this draft was started. Compare before you publish.</source>
+        <translation>Die Datei wurde geändert, seit dieser Entwurf begonnen wurde. Vergleichen Sie vor dem Veröffentlichen.</translation>
+    </message>
+    <message>
+        <source>Publish over the current file</source>
+        <translation>Über die aktuelle Datei veröffentlichen</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>Schreibgeschützt</translation>
+    </message>
+    <message>
+        <source>Read-only: you may not edit this file.</source>
+        <translation>Schreibgeschützt: Sie dürfen diese Datei nicht bearbeiten.</translation>
+    </message>
+    <message>
+        <source>Read-only: the web server cannot write this file (a managed file).</source>
+        <translation>Schreibgeschützt: Der Webserver kann diese Datei nicht schreiben (eine verwaltete Datei).</translation>
+    </message>
+    <message>
+        <source>Read-only: a large file, opened without highlighting.</source>
+        <translation>Schreibgeschützt: eine große Datei, ohne Hervorhebung geöffnet.</translation>
+    </message>
+    <message>
+        <source>This file is not text and cannot be shown.</source>
+        <translation>Diese Datei ist kein Text und kann nicht angezeigt werden.</translation>
+    </message>
+    <message>
+        <source>%count secret values are masked. They stay as they are when you publish.</source>
+        <translation>%count geheime Werte sind maskiert. Sie bleiben beim Veröffentlichen unverändert.</translation>
+    </message>
+    <message>
+        <source>Reveal the value on this line</source>
+        <translation>Den Wert in dieser Zeile anzeigen</translation>
+    </message>
+    <message>
+        <source>The value of %key: %value</source>
+        <translation>Der Wert von %key: %value</translation>
+    </message>
+    <message>
+        <source>Verify it's you first. Open the confirmation, then try again.</source>
+        <translation>Bestätigen Sie zuerst Ihre Identität. Öffnen Sie die Bestätigung und versuchen Sie es dann erneut.</translation>
+    </message>
+    <message>
+        <source>Verify it's you</source>
+        <translation>Identität bestätigen</translation>
+    </message>
+    <message>
+        <source>Problems</source>
+        <translation>Probleme</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Ausgabe</translation>
+    </message>
+    <message>
+        <source>Command palette</source>
+        <translation>Befehlspalette</translation>
+    </message>
+    <message>
+        <source>Go to file</source>
+        <translation>Gehe zu Datei</translation>
+    </message>
+    <message>
+        <source>Go to the template of a page (URL or node id)</source>
+        <translation>Gehe zum Template einer Seite (URL oder Knoten-ID)</translation>
+    </message>
+    <message>
+        <source>Type a command</source>
+        <translation>Befehl eingeben</translation>
+    </message>
+    <message>
+        <source>Type a file name</source>
+        <translation>Dateinamen eingeben</translation>
+    </message>
+    <message>
+        <source>Type an address or a node id and press Enter</source>
+        <translation>Adresse oder Knoten-ID eingeben und Enter drücken</translation>
+    </message>
+    <message>
+        <source>Nothing matches.</source>
+        <translation>Keine Treffer.</translation>
+    </message>
+    <message>
+        <source>Focus mode</source>
+        <translation>Fokusmodus</translation>
+    </message>
+    <message>
+        <source>Show or hide the side bar</source>
+        <translation>Seitenleiste ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>Show or hide the panel</source>
+        <translation>Bereich ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>Close the editor</source>
+        <translation>Editor schließen</translation>
+    </message>
+    <message>
+        <source>Open settings (JSON)</source>
+        <translation>Einstellungen öffnen (JSON)</translation>
+    </message>
+    <message>
+        <source>Open keyboard shortcuts (JSON)</source>
+        <translation>Tastenkürzel öffnen (JSON)</translation>
+    </message>
+    <message>
+        <source>Color theme</source>
+        <translation>Farbschema</translation>
+    </message>
+    <message>
+        <source>Follow the administration (light or dark)</source>
+        <translation>Wie die Administration (hell oder dunkel)</translation>
+    </message>
+    <message>
+        <source>Light+</source>
+        <translation>Hell+</translation>
+    </message>
+    <message>
+        <source>Dark+</source>
+        <translation>Dunkel+</translation>
+    </message>
+    <message>
+        <source>High Contrast</source>
+        <translation>Hoher Kontrast</translation>
+    </message>
+    <message>
+        <source>High Contrast Light</source>
+        <translation>Hoher Kontrast hell</translation>
+    </message>
+    <message>
+        <source>Siteaccess</source>
+        <translation>Siteaccess</translation>
+    </message>
+    <message>
+        <source>Ln %line, Col %col</source>
+        <translation>Z. %line, Sp. %col</translation>
+    </message>
+    <message>
+        <source>Modified</source>
+        <translation>Geändert</translation>
+    </message>
+    <message>
+        <source>Unsaved changes</source>
+        <translation>Ungespeicherte Änderungen</translation>
+    </message>
+    <message>
+        <source>Draft</source>
+        <translation>Entwurf</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Gespeichert</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>Override rules of %file</source>
+        <translation>Override-Regeln von %file</translation>
+    </message>
+    <message>
+        <source>No override rule points at this file.</source>
+        <translation>Keine Override-Regel verweist auf diese Datei.</translation>
+    </message>
+    <message>
+        <source>Base template</source>
+        <translation>Basis-Template</translation>
+    </message>
+    <message>
+        <source>Rule</source>
+        <translation>Regel</translation>
+    </message>
+    <message>
+        <source>Conditions</source>
+        <translation>Bedingungen</translation>
+    </message>
+    <message>
+        <source>missing</source>
+        <translation>fehlt</translation>
+    </message>
+    <message>
+        <source>Renders %name: %file</source>
+        <translation>Stellt %name dar: %file</translation>
+    </message>
+    <message>
+        <source>through the rule %rule</source>
+        <translation>über die Regel %rule</translation>
+    </message>
+    <message>
+        <source>You have no drafts.</source>
+        <translation>Sie haben keine Entwürfe.</translation>
+    </message>
+    <message>
+        <source>outdated</source>
+        <translation>veraltet</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Collapse all</source>
+        <translation>Alle zuklappen</translation>
+    </message>
+    <message>
+        <source>Saving this file (%key) stores your settings.</source>
+        <translation>Speichern dieser Datei (%key) übernimmt Ihre Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Settings stored</source>
+        <translation>Einstellungen gespeichert</translation>
+    </message>
+    <message>
+        <source>This editor has unsaved changes. Close it and keep them as a draft?</source>
+        <translation>Dieser Editor hat ungespeicherte Änderungen. Schließen und als Entwurf behalten?</translation>
+    </message>
+    <message>
+        <source>Manage the rules of %source</source>
+        <translation>Regeln von %source verwalten</translation>
+    </message>
+    <message>
+        <source>You do not have access to this.</source>
+        <translation>Sie haben darauf keinen Zugriff.</translation>
+    </message>
+    <message>
+        <source>Error: %message</source>
+        <translation>Fehler: %message</translation>
+    </message>
+    <message>
+        <source>Design files only</source>
+        <translation>Nur Design-Dateien</translation>
+    </message>
+    <message>
+        <source>Workspace</source>
+        <translation>Arbeitsbereich</translation>
+    </message>
+    <message>
+        <source>changed</source>
+        <translation>geändert</translation>
+    </message>
+    <message>
+        <source>draft</source>
+        <translation>Entwurf</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
+        <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
+    </message>
+    <message>
+        <source>Exponential Code</source>
+        <translation>Exponential Code</translation>
+    </message>
+    <message>
+        <source>Exponential Code needs JavaScript.</source>
+        <translation>Exponential Code benötigt JavaScript.</translation>
+    </message>
+    <message>
+        <source>A masked value has no value to put back (line %line). Type the value or remove the line.</source>
+        <translation>Ein maskierter Wert hat keinen Originalwert (Zeile %line). Geben Sie den Wert ein oder entfernen Sie die Zeile.</translation>
+    </message>
+    <message>
+        <source>Entry %n of keybindings.json needs "key" and "command".</source>
+        <translation>Eintrag %n von keybindings.json braucht "key" und "command".</translation>
+    </message>
+    <message>
+        <source>keybindings.json must be an array of { "key": ..., "command": ... }.</source>
+        <translation>keybindings.json muss eine Liste von { "key": ..., "command": ... } sein.</translation>
+    </message>
+    <message>
+        <source>No node found for this address.</source>
+        <translation>Für diese Adresse wurde kein Knoten gefunden.</translation>
+    </message>
+    <message>
+        <source>Revealing a secret needs the secrets policy.</source>
+        <translation>Das Anzeigen eines Geheimnisses erfordert die Richtlinie secrets.</translation>
+    </message>
+    <message>
+        <source>settings.json must be an object.</source>
+        <translation>settings.json muss ein Objekt sein.</translation>
+    </message>
+    <message>
+        <source>The action failed; the error log has the details.</source>
+        <translation>Die Aktion ist fehlgeschlagen; Details stehen im Fehlerprotokoll.</translation>
+    </message>
+    <message>
+        <source>The backup could not be written; nothing was published.</source>
+        <translation>Die Sicherung konnte nicht geschrieben werden; nichts wurde veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>The draft is too large.</source>
+        <translation>Der Entwurf ist zu groß.</translation>
+    </message>
+    <message>
+        <source>The drafts table is missing: run ./console exp:upgrade --apply.</source>
+        <translation>Die Entwurfstabelle fehlt: ./console exp:upgrade --apply ausführen.</translation>
+    </message>
+    <message>
+        <source>The file cannot be written by the web server (it is read-only).</source>
+        <translation>Der Webserver kann die Datei nicht schreiben (schreibgeschützt).</translation>
+    </message>
+    <message>
+        <source>The file changed since your draft was started. Compare and publish again.</source>
+        <translation>Die Datei wurde seit Beginn Ihres Entwurfs geändert. Vergleichen und erneut veröffentlichen.</translation>
+    </message>
+    <message>
+        <source>The file could not be replaced.</source>
+        <translation>Die Datei konnte nicht ersetzt werden.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Die Datei konnte nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The file does not exist.</source>
+        <translation>Die Datei existiert nicht.</translation>
+    </message>
+    <message>
+        <source>The file has errors; it was not published.</source>
+        <translation>Die Datei enthält Fehler; sie wurde nicht veröffentlicht.</translation>
+    </message>
+    <message>
+        <source>The file is not part of the workspace.</source>
+        <translation>Die Datei gehört nicht zum Arbeitsbereich.</translation>
+    </message>
+    <message>
+        <source>The file is not valid JSON: %error</source>
+        <translation>Die Datei ist kein gültiges JSON: %error</translation>
+    </message>
+    <message>
+        <source>The file is too large.</source>
+        <translation>Die Datei ist zu groß.</translation>
+    </message>
+    <message>
+        <source>The file is too large to open (%size bytes).</source>
+        <translation>Die Datei ist zu groß zum Öffnen (%size Bytes).</translation>
+    </message>
+    <message>
+        <source>The folder does not exist.</source>
+        <translation>Der Ordner existiert nicht.</translation>
+    </message>
+    <message>
+        <source>The line holds no secret value.</source>
+        <translation>Die Zeile enthält keinen geheimen Wert.</translation>
+    </message>
+    <message>
+        <source>The path is not valid.</source>
+        <translation>Der Pfad ist ungültig.</translation>
+    </message>
+    <message>
+        <source>This file holds secrets; it needs the secrets policy.</source>
+        <translation>Diese Datei enthält Geheimnisse; sie erfordert die Richtlinie secrets.</translation>
+    </message>
+    <message>
+        <source>Unknown action.</source>
+        <translation>Unbekannte Aktion.</translation>
+    </message>
+    <message>
+        <source>Verify it's you first.</source>
+        <translation>Bestätigen Sie zuerst Ihre Identität.</translation>
+    </message>
+    <message>
+        <source>You do not have access to Exponential Code.</source>
+        <translation>Sie haben keinen Zugriff auf Exponential Code.</translation>
+    </message>
+    <message>
+        <source>You do not have access to this file.</source>
+        <translation>Sie haben keinen Zugriff auf diese Datei.</translation>
+    </message>
+    <message>
+        <source>Use POST.</source>
+        <translation>POST verwenden.</translation>
+    </message>
+    <message>
+        <source>The request did not come from the workbench.</source>
+        <translation>Die Anfrage kam nicht von der Arbeitsfläche.</translation>
+    </message>
+    <message>
+        <source>The request is not JSON.</source>
+        <translation>Die Anfrage ist kein JSON.</translation>
+    </message>
+</context>
+</TS>
