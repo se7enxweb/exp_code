@@ -552,6 +552,214 @@
         <translation>unter AA</translation>
     </message>
     <message>
+        <source>Source Control</source>
+        <translation>Quellcodeverwaltung</translation>
+    </message>
+    <message>
+        <source>The Source Control view needs the git policy.</source>
+        <translation>Die Quellcodeverwaltung erfordert die Richtlinie git.</translation>
+    </message>
+    <message>
+        <source>Repository</source>
+        <translation>Repository</translation>
+    </message>
+    <message>
+        <source>Changes</source>
+        <translation>Änderungen</translation>
+    </message>
+    <message>
+        <source>Commit the selected files</source>
+        <translation>Ausgewählte Dateien committen</translation>
+    </message>
+    <message>
+        <source>Select %file</source>
+        <translation>%file auswählen</translation>
+    </message>
+    <message>
+        <source>No changes.</source>
+        <translation>Keine Änderungen.</translation>
+    </message>
+    <message>
+        <source>Choose the files to commit.</source>
+        <translation>Wählen Sie die zu committenden Dateien.</translation>
+    </message>
+    <message>
+        <source>Committed</source>
+        <translation>Committet</translation>
+    </message>
+    <message>
+        <source>No git repository in the workspace.</source>
+        <translation>Kein Git-Repository im Arbeitsbereich.</translation>
+    </message>
+    <message>
+        <source>%file is deleted in the working tree.</source>
+        <translation>%file ist im Arbeitsverzeichnis gelöscht.</translation>
+    </message>
+    <message>
+        <source>%file: the last commit (left) and the file (right)</source>
+        <translation>%file: letzter Commit (links) und die Datei (rechts)</translation>
+    </message>
+    <message>
+        <source>Blame of %file: %count lines</source>
+        <translation>Blame von %file: %count Zeilen</translation>
+    </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Zeitleiste</translation>
+    </message>
+    <message>
+        <source>Show the commits, backups and publishes</source>
+        <translation>Commits, Sicherungen und Veröffentlichungen zeigen</translation>
+    </message>
+    <message>
+        <source>Compared with %rev (left)</source>
+        <translation>Verglichen mit %rev (links)</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Zurücknehmen</translation>
+    </message>
+    <message>
+        <source>No history for this file.</source>
+        <translation>Keine Historie für diese Datei.</translation>
+    </message>
+    <message>
+        <source>%file: the backup is now your draft; compare and publish it.</source>
+        <translation>%file: die Sicherung ist jetzt Ihr Entwurf; vergleichen und veröffentlichen.</translation>
+    </message>
+    <message>
+        <source>reverted</source>
+        <translation>zurückgenommen</translation>
+    </message>
+    <message>
+        <source>Revert anyway</source>
+        <translation>Trotzdem zurücknehmen</translation>
+    </message>
+    <message>
+        <source>Changeset of %file</source>
+        <translation>Changeset von %file</translation>
+    </message>
+    <message>
+        <source>Changeset</source>
+        <translation>Changeset</translation>
+    </message>
+    <message>
+        <source>Publish the changeset</source>
+        <translation>Changeset veröffentlichen</translation>
+    </message>
+    <message>
+        <source>Drafts in no changeset</source>
+        <translation>Entwürfe ohne Changeset</translation>
+    </message>
+    <message>
+        <source>Recent publishes</source>
+        <translation>Letzte Veröffentlichungen</translation>
+    </message>
+    <message>
+        <source>Deleted files</source>
+        <translation>Gelöschte Dateien</translation>
+    </message>
+    <message>
+        <source>Find the deleted files that have a backup</source>
+        <translation>Gelöschte Dateien mit Sicherung suchen</translation>
+    </message>
+    <message>
+        <source>No deleted file has a backup.</source>
+        <translation>Keine gelöschte Datei hat eine Sicherung.</translation>
+    </message>
+    <message>
+        <source>All files are checked first; if one fails, none is published. One commit per repository, one cache clear.</source>
+        <translation>Alle Dateien werden zuerst geprüft; scheitert eine, wird keine veröffentlicht. Ein Commit pro Repository, ein Cache-Leeren.</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Files to include (e.g. *.tpl, design/**)</source>
+        <translation>Einzuschließende Dateien (z. B. *.tpl, design/**)</translation>
+    </message>
+    <message>
+        <source>Files to exclude</source>
+        <translation>Auszuschließende Dateien</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Groß-/Kleinschreibung</translation>
+    </message>
+    <message>
+        <source>Whole word</source>
+        <translation>Ganzes Wort</translation>
+    </message>
+    <message>
+        <source>Regular expression</source>
+        <translation>Regulärer Ausdruck</translation>
+    </message>
+    <message>
+        <source>Search results</source>
+        <translation>Suchergebnisse</translation>
+    </message>
+    <message>
+        <source>Replace all (as drafts)</source>
+        <translation>Alle ersetzen (als Entwürfe)</translation>
+    </message>
+    <message>
+        <source>%total results in %files files</source>
+        <translation>%total Treffer in %files Dateien</translation>
+    </message>
+    <message>
+        <source>Every match of "%query" becomes "%replacement" in a draft of its file, grouped in a changeset; nothing is published yet. Masked secret values are never replaced.</source>
+        <translation>Jeder Treffer von "%query" wird in einem Entwurf seiner Datei zu "%replacement", gesammelt in einem Changeset; noch wird nichts veröffentlicht. Maskierte geheime Werte werden nie ersetzt.</translation>
+    </message>
+    <message>
+        <source>%count replacements in %files files, drafts in the changeset %name</source>
+        <translation>%count Ersetzungen in %files Dateien, Entwürfe im Changeset %name</translation>
+    </message>
+    <message>
+        <source>Previous part</source>
+        <translation>Vorheriger Teil</translation>
+    </message>
+    <message>
+        <source>Next part</source>
+        <translation>Nächster Teil</translation>
+    </message>
+    <message>
+        <source>A very large file, read-only: %from to %to of %size</source>
+        <translation>Eine sehr große Datei, schreibgeschützt: %from bis %to von %size</translation>
+    </message>
+    <message>
+        <source>Show or hide blame</source>
+        <translation>Blame ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>Compare with the last commit</source>
+        <translation>Mit dem letzten Commit vergleichen</translation>
+    </message>
+    <message>
+        <source>%file, the version compared with (read-only)</source>
+        <translation>%file, die verglichene Fassung (schreibgeschützt)</translation>
+    </message>
+    <message>
+        <source>%file, your version</source>
+        <translation>%file, Ihre Fassung</translation>
+    </message>
+    <message>
+        <source>The whole installation (slower)</source>
+        <translation>Die ganze Installation (langsamer)</translation>
+    </message>
+    <message>
+        <source>Searching %root ... %total results so far</source>
+        <translation>Suche in %root ... bisher %total Treffer</translation>
+    </message>
+    <message>
         <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
         <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
     </message>
@@ -738,6 +946,74 @@
     <message>
         <source>Tokens are read from a stylesheet.</source>
         <translation>Tokens werden aus einem Stylesheet gelesen.</translation>
+    </message>
+    <message>
+        <source>Nothing to publish.</source>
+        <translation>Nichts zu veröffentlichen.</translation>
+    </message>
+    <message>
+        <source>This change was reverted already.</source>
+        <translation>Diese Änderung wurde bereits zurückgenommen.</translation>
+    </message>
+    <message>
+        <source>The file %path changed after this publish; revert with force or restore it from its backup.</source>
+        <translation>Die Datei %path wurde nach dieser Veröffentlichung geändert; erzwungen zurücknehmen oder aus der Sicherung wiederherstellen.</translation>
+    </message>
+    <message>
+        <source>The backup of %path is missing.</source>
+        <translation>Die Sicherung von %path fehlt.</translation>
+    </message>
+    <message>
+        <source>The journal entry is not valid.</source>
+        <translation>Der Journal-Eintrag ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The backup does not exist.</source>
+        <translation>Die Sicherung existiert nicht.</translation>
+    </message>
+    <message>
+        <source>The changeset name is not valid.</source>
+        <translation>Der Changeset-Name ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The repository does not exist.</source>
+        <translation>Das Repository existiert nicht.</translation>
+    </message>
+    <message>
+        <source>git status failed: %error</source>
+        <translation>git status ist fehlgeschlagen: %error</translation>
+    </message>
+    <message>
+        <source>The file is not in a git repository.</source>
+        <translation>Die Datei liegt in keinem Git-Repository.</translation>
+    </message>
+    <message>
+        <source>The revision is not valid.</source>
+        <translation>Die Revision ist ungültig.</translation>
+    </message>
+    <message>
+        <source>No history for this file: %error</source>
+        <translation>Keine Historie für diese Datei: %error</translation>
+    </message>
+    <message>
+        <source>The regular expression is not valid.</source>
+        <translation>Der reguläre Ausdruck ist ungültig.</translation>
+    </message>
+    <message>
+        <source>The changeset does not exist.</source>
+        <translation>Das Changeset existiert nicht.</translation>
+    </message>
+    <message>
+        <source>The changeset has no drafts.</source>
+        <translation>Das Changeset hat keine Entwürfe.</translation>
+    </message>
+    <message>
+        <source>The change does not exist.</source>
+        <translation>Die Änderung existiert nicht.</translation>
+    </message>
+    <message>
+        <source>The backup is not one of this file.</source>
+        <translation>Die Sicherung gehört nicht zu dieser Datei.</translation>
     </message>
 </context>
 </TS>

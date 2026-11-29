@@ -74,6 +74,23 @@ class expCodeApi
             case 'assetInfo': return $this->assetInfo( $request );
             case 'compareBase': return $this->compareBase( $request );
             case 'tokens': return $this->tokens( $request );
+            case 'scmRepos': return $this->scmRepos();
+            case 'scmChanges': return $this->scmChanges( $request );
+            case 'scmShow': return $this->scmShow( $request );
+            case 'scmBlame': return $this->scmBlame( $request );
+            case 'scmCommit': return $this->scmCommit( $request );
+            case 'timeline': return $this->timeline( $request );
+            case 'changesets': return $this->changesets();
+            case 'assignChangeset': return $this->assignChangeset( $request );
+            case 'publishChangeset': return $this->publishChangeset( $request );
+            case 'journal': return array( 'entries' => $this->journalVisible( expCodeJournal::recent( 50 ) ) );
+            case 'revert': return $this->revertEntry( $request );
+            case 'backupRead': return $this->backupRead( $request );
+            case 'restoreBackup': return $this->restoreBackup( $request );
+            case 'deletedFiles': return $this->deletedFiles();
+            case 'search': return $this->search( $request );
+            case 'replace': return $this->replace( $request );
+            case 'readChunk': return $this->readChunk( $request );
         }
         throw new expCodeException( 400, 'Unknown action.' );
     }
@@ -154,7 +171,7 @@ class expCodeApi
         $size = (int)filesize( $abs );
         $class = $this->workspace->sizeClass( $size );
         if ( $class === 'huge' )
-            throw new expCodeException( 413, 'The file is too large to open (%size bytes).', array( 'size' => $size ) );
+            return array( 'path' => $path, 'huge' => true, 'size' => $size, 'readOnly' => true, 'readOnlyReason' => 'huge' );
         $raw = (string)file_get_contents( $abs );
         $binary = strpos( substr( $raw, 0, 8000 ), "\0" ) !== false || !mb_check_encoding( $raw, 'UTF-8' );
         if ( $binary )
@@ -430,6 +447,289 @@ class expCodeApi
         if ( !is_file( $abs ) )
             throw new expCodeException( 404, 'The file does not exist.' );
         return array( 'path' => $path, 'tokens' => expCodeAssets::tokens( (string)file_get_contents( $abs ) ) );
+    }
+
+    protected function requireGit()
+    {
+        if ( !$this->access->has( 'git' ) )
+            throw new expCodeException( 403, 'The Source Control view needs the git policy.' );
+    }
+
+    protected function scmRepos()
+    {
+        $this->requireGit();
+        $scm = new expCodeScm( $this->workspace );
+        return array( 'repositories' => array_map( function ( $r ) { unset( $r['top'] ); return $r; }, $scm->repositories() ) );
+    }
+
+    protected function scmChanges( array $request )
+    {
+        $this->requireGit();
+        $scm = new expCodeScm( $this->workspace );
+        $changes = array_values( array_filter( $scm->changes( isset( $request['repository'] ) ? (string)$request['repository'] : '' ),
+            function ( $c ) { return $this->access->allows( 'read', $c['path'] ); } ) );
+        return array( 'changes' => $changes );
+    }
+
+    protected function scmShow( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        if ( $this->secrets->isSecretFile( $path ) && !$this->access->allows( 'secrets', $path ) )
+            throw new expCodeException( 403, 'This file holds secrets; it needs the secrets policy.' );
+        $scm = new expCodeScm( $this->workspace );
+        $text = $scm->show( $path, isset( $request['rev'] ) ? (string)$request['rev'] : 'HEAD' );
+        return array( 'content' => $this->secrets->mask( $text, $path )['text'] );
+    }
+
+    protected function scmBlame( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $scm = new expCodeScm( $this->workspace );
+        return array( 'lines' => $scm->blame( $path ) );
+    }
+
+    protected function scmCommit( array $request )
+    {
+        $this->requireGit();
+        $paths = array();
+        foreach ( isset( $request['paths'] ) ? (array)$request['paths'] : array() as $p )
+        {
+            $p = expCodeWorkspace::normalize( (string)$p );
+            $this->access->check( 'publish', $p );
+            $paths[] = $p;
+        }
+        if ( !$paths )
+            throw new expCodeException( 400, 'Choose the files to commit.' );
+        if ( eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'PublishReauth' ) === 'enabled' )
+            $this->requireFresh();
+        $publisher = new expCodePublisher( $this->workspace, $this->secrets );
+        $commits = $publisher->commitAll( $paths, array( 'prefix' => isset( $request['prefix'] ) ? (string)$request['prefix'] : '',
+            'text' => isset( $request['message'] ) ? (string)$request['message'] : '', 'author' => isset( $request['author'] ) ? (string)$request['author'] : '',
+            'user' => $this->user ) );
+        return array( 'commits' => $commits, 'output' => $publisher->output() );
+    }
+
+    protected function timeline( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $scm = new expCodeScm( $this->workspace );
+        $items = array();
+        foreach ( $scm->log( $path ) as $c )
+            $items[] = array( 'kind' => 'commit', 'time' => strtotime( $c['date'] ), 'label' => $c['subject'], 'detail' => $c['commit'] . ' ' . $c['author'], 'rev' => $c['commit'] );
+        foreach ( expCodeJournal::backupsOf( $path ) as $b )
+            $items[] = array( 'kind' => 'backup', 'time' => $b['time'], 'label' => 'Backup before publish ' . $b['id'], 'detail' => basename( dirname( $b['backup'] ) ),
+                              'backup' => $b['backup'] );
+        foreach ( expCodeJournal::recent( 50, $path ) as $e )
+            $items[] = array( 'kind' => 'publish', 'time' => $e['time'], 'label' => ( $e['name'] !== '' ? $e['name'] : 'Publish' ) . ( $e['reverted'] ? ' (reverted)' : '' ),
+                              'detail' => $e['id'], 'journal' => $e['id'] );
+        usort( $items, function ( $a, $b ) { return $b['time'] - $a['time']; } );
+        return array( 'items' => array_slice( $items, 0, 100 ) );
+    }
+
+    protected function changesets()
+    {
+        $sets = expCodeJournal::changesets( $this->userID() );
+        $drafts = array_column( $this->drafts(), null, 'path' );
+        $out = array();
+        foreach ( $sets as $name => $paths )
+            $out[] = array( 'name' => (string)$name, 'paths' => array_values( array_filter( $paths, function ( $p ) use ( $drafts ) { return isset( $drafts[$p] ); } ) ) );
+        return array( 'changesets' => $out, 'journal' => $this->journalVisible( expCodeJournal::recent( 20 ) ) );
+    }
+
+    protected function journalVisible( array $entries )
+    {
+        $out = array();
+        foreach ( $entries as $e )
+        {
+            $paths = array_column( $e['files'], 'path' );
+            if ( array_filter( $paths, function ( $p ) { return !$this->access->allows( 'read', $p ); } ) )
+                continue;
+            $out[] = array( 'id' => $e['id'], 'name' => $e['name'], 'time' => $e['time'], 'paths' => $paths, 'reverted' => $e['reverted'],
+                            'commits' => array_column( $e['commits'], 'commit' ) );
+        }
+        return $out;
+    }
+
+    protected function assignChangeset( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'edit', $path );
+        expCodeJournal::assign( $this->userID(), $path, isset( $request['name'] ) ? trim( (string)$request['name'] ) : '' );
+        return $this->changesets();
+    }
+
+    protected function publishChangeset( array $request )
+    {
+        $name = isset( $request['name'] ) ? (string)$request['name'] : '';
+        $sets = expCodeJournal::changesets( $this->userID() );
+        if ( !isset( $sets[$name] ) )
+            throw new expCodeException( 404, 'The changeset does not exist.' );
+        $this->requireTable();
+        $items = array();
+        foreach ( $sets[$name] as $path )
+        {
+            $this->access->check( 'edit', $path );
+            $this->access->check( 'publish', $path );
+            if ( $this->secrets->isSecretFile( $path ) && !$this->access->allows( 'secrets', $path ) )
+                throw new expCodeException( 403, 'This file holds secrets; it needs the secrets policy.' );
+            $draft = expCodeDraft::fetchFor( $this->userID(), $path );
+            if ( $draft )
+                $items[] = array( 'path' => $path, 'content' => (string)$draft->attribute( 'content' ), 'baseHash' => (string)$draft->attribute( 'base_hash' ) );
+        }
+        if ( !$items )
+            throw new expCodeException( 400, 'The changeset has no drafts.' );
+        if ( eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'PublishReauth' ) === 'enabled' )
+            $this->requireFresh();
+        $git = $this->access->has( 'git' );
+        $publisher = new expCodePublisher( $this->workspace, $this->secrets );
+        try
+        {
+            $entry = $publisher->publishMany( $items, array( 'prefix' => $git && isset( $request['prefix'] ) ? (string)$request['prefix'] : '',
+                'text' => $git && isset( $request['message'] ) && $request['message'] !== '' ? (string)$request['message'] : $name,
+                'author' => $git && isset( $request['author'] ) ? (string)$request['author'] : '', 'user' => $this->user ), $name );
+        }
+        catch ( expCodeException $e )
+        {
+            throw new expCodeException( $e->status(), $e->getMessage(), $e->payload() + array( 'output' => $publisher->output() ) );
+        }
+        foreach ( $items as $it )
+            expCodeDraft::discardFor( $this->userID(), $it['path'] );
+        unset( $sets[$name] );
+        expCodeJournal::saveChangesets( $this->userID(), $sets );
+        return array( 'entry' => $entry['id'], 'files' => array_column( $entry['files'], 'path' ), 'output' => $publisher->output() );
+    }
+
+    protected function revertEntry( array $request )
+    {
+        $entry = expCodeJournal::load( isset( $request['id'] ) ? (string)$request['id'] : '' );
+        if ( !$entry )
+            throw new expCodeException( 404, 'The change does not exist.' );
+        foreach ( $entry['files'] as $f )
+            $this->access->check( 'publish', $f['path'] );
+        if ( eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'PublishReauth' ) === 'enabled' )
+            $this->requireFresh();
+        $publisher = new expCodePublisher( $this->workspace, $this->secrets );
+        try
+        {
+            $r = $publisher->revert( $entry, array( 'user' => $this->user ), !empty( $request['force'] ) );
+        }
+        catch ( expCodeException $e )
+        {
+            throw new expCodeException( $e->status(), $e->getMessage(), $e->payload() + array( 'output' => $publisher->output() ) );
+        }
+        return array( 'entry' => $r['id'], 'output' => $publisher->output() );
+    }
+
+    protected function backupRead( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        $backup = isset( $request['backup'] ) ? (string)$request['backup'] : '';
+        if ( substr( $backup, -strlen( '/' . $path ) ) !== '/' . $path )
+            throw new expCodeException( 400, 'The backup is not one of this file.' );
+        return array( 'content' => $this->secrets->mask( expCodeJournal::readBackup( $backup ), $path )['text'] );
+    }
+
+    protected function restoreBackup( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'edit', $path );
+        $this->requireTable();
+        $backup = isset( $request['backup'] ) ? (string)$request['backup'] : '';
+        if ( substr( $backup, -strlen( '/' . $path ) ) !== '/' . $path )
+            throw new expCodeException( 400, 'The backup is not one of this file.' );
+        $content = expCodeJournal::readBackup( $backup );
+        $abs = $this->workspace->absolute( $path );
+        $base = is_file( $abs ) ? hash_file( 'sha256', $abs ) : '';
+        expCodeDraft::saveFor( $this->userID(), $path, $this->secrets->mask( $content, $path )['text'], $base );
+        return array( 'restored' => true, 'path' => $path );
+    }
+
+    protected function deletedFiles()
+    {
+        $out = array();
+        foreach ( expCodeJournal::deletedFiles( $this->workspace ) as $d )
+            if ( $this->access->allows( 'read', $d['path'] ) )
+                $out[] = $d;
+        return array( 'files' => $out );
+    }
+
+    protected function searcher()
+    {
+        return new expCodeSearch( $this->workspace, $this->secrets, function ( $p ) {
+            return $this->access->allows( 'read', $p ) && ( !$this->secrets->isSecretFile( $p ) || $this->access->allows( 'secrets', $p ) );
+        } );
+    }
+
+    protected function search( array $request )
+    {
+        return $this->searcher()->search( $request );
+    }
+
+    protected function replace( array $request )
+    {
+        $this->requireTable();
+        $name = isset( $request['changeset'] ) && trim( (string)$request['changeset'] ) !== '' ? trim( (string)$request['changeset'] ) : 'Replace ' . substr( (string)$request['query'], 0, 40 );
+        // the files of the search shown (no second search), else a search now
+        $only = isset( $request['paths'] ) && is_array( $request['paths'] ) ? array_values( array_map( 'strval', $request['paths'] ) ) : null;
+        $result = $only !== null ? array( 'files' => array_map( function ( $p ) { return array( 'path' => expCodeWorkspace::normalize( $p ) ); }, $only ), 'complete' => true )
+                                 : $this->searcher()->search( array( 'max' => 5000 ) + $request );
+        $re = expCodeSearch::pattern( $request['query'], !empty( $request['regex'] ), !empty( $request['case'] ), !empty( $request['word'] ) );
+        $files = 0;
+        $count = 0;
+        foreach ( $result['files'] as $f )
+        {
+            $path = $f['path'];
+            if ( !$this->access->allows( 'edit', $path ) || ( $this->secrets->isSecretFile( $path ) && !$this->access->allows( 'secrets', $path ) ) )
+                continue;
+            $abs = $this->workspace->absolute( $path );
+            if ( !is_file( $abs ) )
+                continue;
+            $raw = (string)file_get_contents( $abs );
+            $draft = expCodeDraft::fetchFor( $this->userID(), $path );
+            $text = $draft ? (string)$draft->attribute( 'content' ) : $this->secrets->mask( $raw, $path )['text'];
+            $base = $draft ? (string)$draft->attribute( 'base_hash' ) : hash( 'sha256', $raw );
+            $r = expCodeSearch::replaceIn( $text, $re, isset( $request['replacement'] ) ? (string)$request['replacement'] : '', !empty( $request['regex'] ) );
+            if ( !$r['count'] )
+                continue;
+            expCodeDraft::saveFor( $this->userID(), $path, $r['text'], $base );
+            expCodeJournal::assign( $this->userID(), $path, $name );
+            $files++;
+            $count += $r['count'];
+        }
+        return array( 'files' => $files, 'replacements' => $count, 'changeset' => $name, 'complete' => $result['complete'] );
+    }
+
+    protected function readChunk( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'read', $path );
+        if ( $this->secrets->isSecretFile( $path ) )
+            throw new expCodeException( 403, 'This file holds secrets; it needs the secrets policy.' );
+        $abs = $this->workspace->absolute( $path );
+        if ( !is_file( $abs ) )
+            throw new expCodeException( 404, 'The file does not exist.' );
+        $size = (int)filesize( $abs );
+        $page = 1048576;
+        $offset = max( 0, (int)( isset( $request['offset'] ) ? $request['offset'] : 0 ) );
+        $offset = min( $offset, max( 0, $size - 1 ) );
+        $fh = fopen( $abs, 'rb' );
+        fseek( $fh, $offset );
+        $chunk = (string)fread( $fh, $page );
+        fclose( $fh );
+        // whole lines only
+        if ( $offset > 0 && ( $nl = strpos( $chunk, "\n" ) ) !== false )
+        {
+            $offset += $nl + 1;
+            $chunk = substr( $chunk, $nl + 1 );
+        }
+        if ( $offset + strlen( $chunk ) < $size && ( $last = strrpos( $chunk, "\n" ) ) !== false )
+            $chunk = substr( $chunk, 0, $last + 1 );
+        $chunk = mb_convert_encoding( $chunk, 'UTF-8', 'UTF-8' );
+        return array( 'path' => $path, 'size' => $size, 'offset' => $offset, 'length' => strlen( $chunk ), 'content' => $this->secrets->mask( $chunk, $path )['text'] );
     }
 
     protected function siteAccess( array $request )

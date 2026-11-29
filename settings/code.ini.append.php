@@ -42,6 +42,18 @@ CommitPrefixes[]=Added:
 CommitPrefixes[]=Removed:
 CommitPrefixes[]=Renamed:
 
+# After a published PHP or INI file: run DeployCommand (no shell; "php" is this installation's PHP command line),
+# its PASS/FAIL lines shown in Output: enabled | disabled. A new PHP file in a classes folder always regenerates
+# the autoloads.
+DeployAfterPublish=disabled
+DeployCommand[]
+DeployCommand[]=php
+DeployCommand[]=bin/php/console
+DeployCommand[]=exp:velocity
+DeployCommand[]=deploy
+DeployCommand[]=--no-fpm
+DeployCommand[]=--no-velocity
+
 # A publish asks "Verify it's you" first (the reauth group named here): enabled | disabled
 PublishReauth=enabled
 ReauthGroup=system

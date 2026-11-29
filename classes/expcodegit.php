@@ -101,7 +101,7 @@ class expCodeGit
         $code = proc_close( $proc );
         if ( isset( $status['running'] ) && !$status['running'] && $status['exitcode'] >= 0 )
             $code = $status['exitcode'];
-        return array( 'code' => (int)$code, 'out' => trim( $out ) );
+        return array( 'code' => (int)$code, 'out' => rtrim( $out ) );
     }
 
     /**
@@ -128,6 +128,27 @@ class expCodeGit
             return array( 'ok' => false, 'commit' => '', 'repository' => $repo['top'], 'output' => $commit['out'] );
         $head = self::run( $repo['top'], array( 'rev-parse', '--short', 'HEAD' ) );
         return array( 'ok' => true, 'commit' => trim( $head['out'] ), 'repository' => $repo['top'], 'output' => $commit['out'] );
+    }
+
+    /**
+     * Commits several files of one repository in one commit.
+     *
+     * @param string $top
+     * @param string[] $files paths inside the repository
+     * @return array ok, commit, output
+     */
+    public static function commitFiles( $top, array $files, $message, $authorName, $authorEmail )
+    {
+        $env = array( 'GIT_AUTHOR_NAME' => (string)$authorName, 'GIT_AUTHOR_EMAIL' => (string)$authorEmail,
+                      'GIT_COMMITTER_NAME' => (string)$authorName, 'GIT_COMMITTER_EMAIL' => (string)$authorEmail );
+        $add = self::run( $top, array_merge( array( 'add', '-A', '--' ), $files ), $env );
+        if ( $add['code'] !== 0 )
+            return array( 'ok' => false, 'commit' => '', 'output' => $add['out'] );
+        $commit = self::run( $top, array_merge( array( 'commit', '--no-verify', '-m', (string)$message, '--only', '--' ), $files ), $env );
+        if ( $commit['code'] !== 0 )
+            return array( 'ok' => false, 'commit' => '', 'output' => $commit['out'] );
+        $head = self::run( $top, array( 'rev-parse', '--short', 'HEAD' ) );
+        return array( 'ok' => true, 'commit' => trim( $head['out'] ), 'output' => $commit['out'] );
     }
 
     /**

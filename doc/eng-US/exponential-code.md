@@ -173,6 +173,64 @@ replaced as files.
 and the contrast of the text tokens with `--a4-surface` (AA 4.5:1, AAA 7:1). A changed colour opens the stylesheet,
 changes that line and keeps it as a draft, so it can be previewed, compared and published like any other change.
 
+## Source control, changesets and history
+
+### Source Control
+
+"Source Control" in the activity bar (Ctrl+Shift+G, the `git` policy) lists the git repositories of the workspace:
+the installation and every active extension that is a clone of its own (also through a symbolic link). For a
+repository it shows the changes of the working tree (`git status`); a click opens the file beside its last commit;
+the selected files are committed with a house prefix, a message and an author (the signed-in user or the
+installation identity). Nothing is ever pushed.
+
+- **Blame** (Ctrl+Alt+B): the commit, author, date and subject after every line, with the full text on hover.
+- **Timeline** (in the Outline view): the commits of the file, the backups made before each publish and the
+  publishes and changesets it was part of. A commit or backup opens beside the file ("Compare"), a backup can become
+  your draft again ("Restore"), a publish can be reverted.
+
+### Named changesets
+
+In the Drafts view every draft can be put into a named changeset (type a name or pick one). "Publish the changeset"
+publishes all its drafts **all or nothing**: every file is checked first (its base, write access, masked values, the
+lint gate); then each is backed up and written, and if one write fails the files already written are put back. One
+commit per repository, one cache clear for all, one journal entry (`var/<site>/exp_code/journal`).
+
+"Recent publishes" lists single publishes and changesets; **Revert** puts every file back to its backup (a file the
+publish created is removed again) in one step, with its own commit. A file changed after the publish stops the revert
+until "Revert anyway".
+
+**Deleted files**: files that have a backup but are gone now can be restored as a draft.
+
+### Search and replace across files
+
+"Search" (Ctrl+Shift+F) searches the designs, settings and extensions (or, with "The whole installation", everything
+except `vendor/`, `var/` and `.git`): case, whole word, regular expression, files to include and exclude (`*.tpl`,
+`design/**`). Plain text is found through GNU grep and read in PHP; a regular expression is searched in PHP. Secret
+values never appear in a result. **Replace all (as drafts)** writes nothing: each file with a match gets a draft,
+grouped in a changeset, to be compared, previewed and published like any change. A masked secret is never replaced.
+
+### Caches and deployment
+
+A publish clears what the files affect, once for all files of a changeset: templates the template, template-block and
+content caches; INI files the INI caches, the override cache and the templates; stylesheets and scripts the packer and
+the template blocks; translations the translation cache. A new PHP file in a `classes` folder regenerates the
+autoloads. With `code.ini` `DeployAfterPublish=enabled`, a published PHP or INI file runs `DeployCommand` (by default
+`exp:velocity deploy --no-fpm --no-velocity`) and its PASS/FAIL lines show in Output. On an installation with the
+static cache a published template notes that static pages may be stale.
+
+### Very large files
+
+Above 2 MB a file opens read-only without highlighting; above 20 MB it opens in parts of one megabyte ("Previous
+part", "Next part"), read-only.
+
+### Rolling back from the console
+
+```
+./console exp:code:rollback --list                          the recent publishes and changesets
+./console exp:code:rollback --entry=<id> [--force] [--apply]   revert one (a dry run without --apply)
+./console exp:code:rollback --file=<path> --backup=<id> [--apply]   a file back from a backup
+```
+
 ## Overrides both ways
 
 - **From a file to its rules**: for a design file the Overrides view lists where it stands: the base template of a
@@ -234,6 +292,7 @@ Ctrl+Shift+E explorer, Ctrl+Alt+O outline, Shift+Alt+F format, Ctrl+Alt+N new ov
 | `./console exp:code:status` | The drafts table, the editor assets, git, the roots, the Designer role |
 | `./console exp:addcodepolicies [--apply] [--role=<name>]` | The Designer role (dry run unless `--apply`) |
 | `./console exp:upgrade --apply` | Creates `exp_code_draft` (step `6.0.15-exp-code-draft-table`) |
+| `./console exp:code:rollback ...` | Lists, reverts and restores publishes (see above) |
 
 ## Accessibility
 

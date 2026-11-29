@@ -183,6 +183,68 @@ Design-Bilder werden als Dateien ersetzt.
 dem Kontrast der Text-Tokens zu `--a4-surface` (AA 4,5:1, AAA 7:1). Eine geänderte Farbe öffnet das Stylesheet,
 ändert diese Zeile und behält sie als Entwurf: Vorschau, Vergleich und Veröffentlichung wie bei jeder Änderung.
 
+## Quellcodeverwaltung, Changesets und Historie
+
+### Quellcodeverwaltung
+
+"Quellcodeverwaltung" in der Aktivitätsleiste (Strg+Umschalt+G, Richtlinie `git`) listet die Git-Repositories des
+Arbeitsbereichs: die Installation und jede aktive Erweiterung mit eigenem Klon (auch über einen symbolischen Link).
+Für ein Repository zeigt sie die Änderungen des Arbeitsverzeichnisses (`git status`); ein Klick öffnet die Datei neben
+ihrem letzten Commit; die ausgewählten Dateien werden mit Präfix, Nachricht und Autor (angemeldeter Benutzer oder
+Identität der Installation) committet. Es wird nie gepusht.
+
+- **Blame** (Strg+Alt+B): Commit, Autor, Datum und Betreff hinter jeder Zeile, der ganze Text im Hover.
+- **Zeitleiste** (in der Gliederung): die Commits der Datei, die Sicherungen vor jeder Veröffentlichung und die
+  Veröffentlichungen und Changesets, zu denen sie gehörte. Ein Commit oder eine Sicherung öffnet sich neben der Datei
+  ("Vergleichen"), eine Sicherung kann wieder Ihr Entwurf werden ("Wiederherstellen"), eine Veröffentlichung kann
+  zurückgenommen werden.
+
+### Benannte Changesets
+
+In der Ansicht Entwürfe kann jeder Entwurf einem benannten Changeset zugeordnet werden (Namen eingeben oder wählen).
+"Changeset veröffentlichen" veröffentlicht alle seine Entwürfe **ganz oder gar nicht**: jede Datei wird zuerst geprüft
+(Basis, Schreibrecht, maskierte Werte, Prüfung); dann wird jede gesichert und geschrieben, und scheitert ein Schreiben,
+werden die bereits geschriebenen Dateien zurückgesetzt. Ein Commit pro Repository, ein Cache-Leeren für alle, ein
+Journal-Eintrag (`var/<site>/exp_code/journal`).
+
+"Letzte Veröffentlichungen" listet einzelne Veröffentlichungen und Changesets; **Zurücknehmen** setzt jede Datei auf
+ihre Sicherung zurück (eine von der Veröffentlichung angelegte Datei wird wieder entfernt), in einem Schritt mit eigenem
+Commit. Eine nach der Veröffentlichung geänderte Datei hält das Zurücknehmen an, bis "Trotzdem zurücknehmen".
+
+**Gelöschte Dateien**: Dateien mit Sicherung, die nicht mehr da sind, können als Entwurf wiederhergestellt werden.
+
+### Suchen und Ersetzen über Dateien
+
+"Suchen" (Strg+Umschalt+F) durchsucht die Designs, Einstellungen und Erweiterungen (oder mit "Die ganze Installation"
+alles außer `vendor/`, `var/` und `.git`): Groß-/Kleinschreibung, ganzes Wort, regulärer Ausdruck, ein- und
+auszuschließende Dateien (`*.tpl`, `design/**`). Reiner Text wird über GNU grep gefunden und in PHP gelesen, ein
+regulärer Ausdruck in PHP gesucht. Geheime Werte erscheinen nie in einem Treffer. **Alle ersetzen (als Entwürfe)**
+schreibt nichts: jede Datei mit Treffer erhält einen Entwurf, gesammelt in einem Changeset, zum Vergleichen, Vorschauen
+und Veröffentlichen wie jede Änderung. Ein maskiertes Geheimnis wird nie ersetzt.
+
+### Caches und Deployment
+
+Eine Veröffentlichung leert, was die Dateien betrifft, einmal für alle Dateien eines Changesets: Templates den
+Template-, Template-Block- und Inhalts-Cache; INI-Dateien die INI-Caches, den Override-Cache und die Templates;
+Stylesheets und Skripte den Packer und die Template-Blöcke; Übersetzungen den Übersetzungs-Cache. Eine neue PHP-Datei
+in einem `classes`-Ordner erzeugt die Autoloads neu. Mit `code.ini` `DeployAfterPublish=enabled` startet eine
+veröffentlichte PHP- oder INI-Datei `DeployCommand` (Vorgabe `exp:velocity deploy --no-fpm --no-velocity`), dessen
+PASS/FAIL-Zeilen in der Ausgabe erscheinen. Bei aktivem statischen Cache weist ein veröffentlichtes Template darauf hin,
+dass statische Seiten veraltet sein können.
+
+### Sehr große Dateien
+
+Über 2 MB öffnet eine Datei schreibgeschützt ohne Hervorhebung; über 20 MB in Teilen zu einem Megabyte ("Vorheriger
+Teil", "Nächster Teil"), schreibgeschützt.
+
+### Zurücknehmen über die Konsole
+
+```
+./console exp:code:rollback --list                          die letzten Veröffentlichungen und Changesets
+./console exp:code:rollback --entry=<ID> [--force] [--apply]   eine zurücknehmen (Probelauf ohne --apply)
+./console exp:code:rollback --file=<Pfad> --backup=<ID> [--apply]   eine Datei aus einer Sicherung
+```
+
 ## Overrides in beide Richtungen
 
 - **Von der Datei zu ihren Regeln**: Für eine Design-Datei zeigt die Ansicht Overrides, wo sie steht: als
@@ -247,6 +309,7 @@ entfernt eine.
 | `./console exp:code:status` | Entwurfstabelle, Editor-Bibliotheken, Git, Wurzeln, Rolle Designer |
 | `./console exp:addcodepolicies [--apply] [--role=<Name>]` | Die Rolle Designer (Probelauf ohne `--apply`) |
 | `./console exp:upgrade --apply` | Legt `exp_code_draft` an (Schritt `6.0.15-exp-code-draft-table`) |
+| `./console exp:code:rollback ...` | Listet, nimmt zurück und stellt wieder her (siehe oben) |
 
 ## Barrierefreiheit
 
