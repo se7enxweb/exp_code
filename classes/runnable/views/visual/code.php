@@ -43,6 +43,9 @@ class Code extends \Exponential\Runnable\ModuleView
             'token' => \expCodeApi::token(),
             'monaco' => $assets['monaco'],
             'codicons' => $assets['codicons'],
+            'collab' => $assets['collab'],
+            'xterm' => $assets['xterm'],
+            'fit' => $assets['fit'],
             'open' => $open,
             'view' => $view === 'templatelist' ? 'overrides' : 'explorer',
             'filter' => isset( $Params['Filter'] ) ? (string)$Params['Filter'] : '',
@@ -78,7 +81,7 @@ class Code extends \Exponential\Runnable\ModuleView
      */
     public static function assetsBase()
     {
-        $found = array( 'monaco' => '', 'codicons' => '' );
+        $found = array( 'monaco' => '', 'codicons' => '', 'collab' => '', 'xterm' => '', 'fit' => '' );
         $root = \eZSys::rootDir();
         $wwwDir = \eZSys::wwwDir();
         foreach ( \eZExtension::activeExtensions() as $ext )
@@ -86,7 +89,7 @@ class Code extends \Exponential\Runnable\ModuleView
             $lib = \eZExtension::baseDirectory() . '/' . $ext . '/design/standard/lib';
             if ( !is_dir( $root . '/' . $lib ) )
                 continue;
-            foreach ( array( 'monaco' => 'monaco-editor', 'codicons' => 'codicons' ) as $key => $name )
+            foreach ( array( 'monaco' => 'monaco-editor', 'codicons' => 'codicons', 'collab' => 'exp-collab', 'xterm' => 'xterm', 'fit' => 'addon-fit' ) as $key => $name )
             {
                 if ( $found[$key] !== '' || !is_dir( $root . '/' . $lib . '/' . $name ) )
                     continue;
@@ -95,7 +98,8 @@ class Code extends \Exponential\Runnable\ModuleView
                 $version = end( $versions );
                 if ( !$version )
                     continue;
-                $dir = $lib . '/' . $name . '/' . $version . ( $key === 'monaco' ? '/min/vs' : '/dist' );
+                $sub = array( 'monaco' => '/min/vs', 'codicons' => '/dist', 'collab' => '', 'xterm' => '', 'fit' => '/lib' );
+                $dir = $lib . '/' . $name . '/' . $version . $sub[$key];
                 if ( is_dir( $root . '/' . $dir ) )
                     $found[$key] = $wwwDir . '/' . $dir;
             }

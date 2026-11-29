@@ -228,7 +228,7 @@ class expCodeWorkspace
      * @param float $seconds
      * @return string[] paths
      */
-    public function findFiles( $query, $limit = 50, $seconds = 3.0 )
+    public function findFiles( $query, $limit = 50, $seconds = 5.0 )
     {
         $words = preg_split( '/\s+/', strtolower( trim( (string)$query ) ), -1, PREG_SPLIT_NO_EMPTY );
         if ( !$words )

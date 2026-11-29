@@ -760,6 +760,70 @@
         <translation>Suche in %root ... bisher %total Treffer</translation>
     </message>
     <message>
+        <source>A merge conflict: keep the right lines and remove the markers</source>
+        <translation>Ein Merge-Konflikt: die richtigen Zeilen behalten und die Markierungen entfernen</translation>
+    </message>
+    <message>
+        <source>%file merged with %count conflicts to resolve</source>
+        <translation>%file zusammengeführt, %count Konflikte zu lösen</translation>
+    </message>
+    <message>
+        <source>%file merged with the published file, no conflict</source>
+        <translation>%file mit der veröffentlichten Datei zusammengeführt, ohne Konflikt</translation>
+    </message>
+    <message>
+        <source>Co-editing ended</source>
+        <translation>Gemeinsames Bearbeiten beendet</translation>
+    </message>
+    <message>
+        <source>Co-editing needs the WebSocket (code.ini WebSocketUrl); the soft locks show who edits.</source>
+        <translation>Gemeinsames Bearbeiten braucht den WebSocket (code.ini WebSocketUrl); die weichen Sperren zeigen, wer bearbeitet.</translation>
+    </message>
+    <message>
+        <source>Co-editing %file</source>
+        <translation>%file wird gemeinsam bearbeitet</translation>
+    </message>
+    <message>
+        <source>Co-editing could not connect</source>
+        <translation>Gemeinsames Bearbeiten konnte nicht verbinden</translation>
+    </message>
+    <message>
+        <source>The terminal is disabled or not allowed for you.</source>
+        <translation>Das Terminal ist ausgeschaltet oder für Sie nicht erlaubt.</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>The terminal closed: %reason</source>
+        <translation>Das Terminal wurde geschlossen: %reason</translation>
+    </message>
+    <message>
+        <source>Terminal open; the session is recorded</source>
+        <translation>Terminal offen; die Sitzung wird aufgezeichnet</translation>
+    </message>
+    <message>
+        <source>session ended</source>
+        <translation>Sitzung beendet</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Zusammenführen</translation>
+    </message>
+    <message>
+        <source>Also editing: %names</source>
+        <translation>Ebenfalls in Bearbeitung: %names</translation>
+    </message>
+    <message>
+        <source>Co-edit</source>
+        <translation>Gemeinsam bearbeiten</translation>
+    </message>
+    <message>
+        <source>%count editing</source>
+        <translation>%count bearbeiten</translation>
+    </message>
+    <message>
         <source>The editor library (exponential_editor_assets) is not installed; files open as plain text.</source>
         <translation>Die Editor-Bibliothek (exponential_editor_assets) ist nicht installiert; Dateien öffnen als reiner Text.</translation>
     </message>
@@ -946,6 +1010,50 @@
     <message>
         <source>Tokens are read from a stylesheet.</source>
         <translation>Tokens werden aus einem Stylesheet gelesen.</translation>
+    </message>
+    <message>
+        <source>There is no draft to merge.</source>
+        <translation>Es gibt keinen Entwurf zum Zusammenführen.</translation>
+    </message>
+    <message>
+        <source>The text this draft started from is not kept; compare and merge by hand.</source>
+        <translation>Der Ausgangstext dieses Entwurfs ist nicht aufbewahrt; von Hand vergleichen und zusammenführen.</translation>
+    </message>
+    <message>
+        <source>The merge could not run (git merge-file).</source>
+        <translation>Das Zusammenführen konnte nicht laufen (git merge-file).</translation>
+    </message>
+    <message>
+        <source>Co-editing and the terminal need a WebSocket (code.ini WebSocketUrl).</source>
+        <translation>Gemeinsames Bearbeiten und das Terminal brauchen einen WebSocket (code.ini WebSocketUrl).</translation>
+    </message>
+    <message>
+        <source>No session.</source>
+        <translation>Keine Sitzung.</translation>
+    </message>
+    <message>
+        <source>Files with secrets are not co-edited.</source>
+        <translation>Dateien mit Geheimnissen werden nicht gemeinsam bearbeitet.</translation>
+    </message>
+    <message>
+        <source>The terminal is disabled (code.ini [ShellSettings] Shell).</source>
+        <translation>Das Terminal ist ausgeschaltet (code.ini [ShellSettings] Shell).</translation>
+    </message>
+    <message>
+        <source>The terminal needs the shell policy.</source>
+        <translation>Das Terminal erfordert die Richtlinie shell.</translation>
+    </message>
+    <message>
+        <source>The terminal is for administrators only.</source>
+        <translation>Das Terminal ist nur für Administratoren.</translation>
+    </message>
+    <message>
+        <source>Verify it's you is not available on this installation.</source>
+        <translation>"Identität bestätigen" ist auf dieser Installation nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>A merge conflict is not resolved yet.</source>
+        <translation>Ein Merge-Konflikt ist noch nicht gelöst.</translation>
     </message>
     <message>
         <source>Nothing to publish.</source>

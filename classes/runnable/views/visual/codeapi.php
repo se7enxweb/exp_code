@@ -21,8 +21,13 @@ class Codeapi extends \Exponential\Runnable\ModuleView
         {
             if ( !isset( $_SERVER['REQUEST_METHOD'] ) || $_SERVER['REQUEST_METHOD'] !== 'POST' )
                 throw new \expCodeException( 405, 'Use POST.' );
+            // a page of another site cannot send these headers or this content type without a CORS preflight, which
+            // this view never answers; the form token (ezformtoken) is checked too, when that extension is active
             $token = isset( $_SERVER['HTTP_X_CSRF_TOKEN'] ) ? (string)$_SERVER['HTTP_X_CSRF_TOKEN'] : '';
-            if ( !\expCodeApi::tokenMatches( $token ) )
+            $xhr = isset( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && strcasecmp( $_SERVER['HTTP_X_REQUESTED_WITH'], 'XMLHttpRequest' ) === 0;
+            $json = isset( $_SERVER['CONTENT_TYPE'] ) && stripos( (string)$_SERVER['CONTENT_TYPE'], 'application/json' ) === 0;
+            $site = isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ? (string)$_SERVER['HTTP_SEC_FETCH_SITE'] : '';
+            if ( !$xhr || !$json || $site === 'cross-site' || !\expCodeApi::tokenMatches( $token ) )
                 throw new \expCodeException( 403, 'The request did not come from the workbench.' );
             $body = file_get_contents( 'php://input' );
             $request = json_decode( (string)$body, true );

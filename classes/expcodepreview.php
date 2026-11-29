@@ -9,7 +9,8 @@
 
 /**
  * The draft preview: a signed, short-lived token (HMAC-SHA256 with the installation's preview key, below
- * var/<site>/exp_code, 0600) names the user, the siteaccess, the language, the node and the expiry. The view
+ * var/<site>/exp_code, 0600) names the user, the siteaccess, the language, the node and the expiry, and is bound to
+ * the browser it was made for (its User-Agent). The view
  * visual/codepreviewrender/<token> (in PolicyOmitList: the token is the permission) renders the node on that
  * siteaccess as content/view/full does, with:
  * - the user's template drafts read first (expCodePreviewDesignResource), written to the preview's own folder;
@@ -43,11 +44,22 @@ class expCodePreview
      * @param int|null $now
      * @return string
      */
-    public static function token( $userID, $siteAccess, $language, $nodeID, $now = null, $key = null )
+    public static function token( $userID, $siteAccess, $language, $nodeID, $now = null, $key = null, $agent = null )
     {
         $payload = implode( '.', array( (int)$userID, self::b64( (string)$siteAccess ), self::b64( (string)$language ), (int)$nodeID,
                                         ( $now === null ? time() : (int)$now ) + self::TTL ) );
-        return $payload . '.' . self::b64( hash_hmac( 'sha256', $payload, $key === null ? self::key() : $key, true ) );
+        return $payload . '.' . self::b64( hash_hmac( 'sha256', $payload . '|' . self::agentHash( $agent ), $key === null ? self::key() : $key, true ) );
+    }
+
+    /**
+     * The browser a token is bound to: a hash of its User-Agent (the token works only in the browser it was made
+     * for; a leaked address alone is not enough).
+     */
+    public static function agentHash( $agent = null )
+    {
+        if ( $agent === null )
+            $agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string)$_SERVER['HTTP_USER_AGENT'] : '';
+        return hash( 'sha256', (string)$agent );
     }
 
     /**
@@ -55,13 +67,13 @@ class expCodePreview
      * @param int|null $now
      * @return array|null user, siteAccess, language, node, expires
      */
-    public static function verify( $token, $now = null, $key = null )
+    public static function verify( $token, $now = null, $key = null, $agent = null )
     {
         $parts = explode( '.', (string)$token );
         if ( count( $parts ) !== 6 )
             return null;
         $payload = implode( '.', array_slice( $parts, 0, 5 ) );
-        $want = self::b64( hash_hmac( 'sha256', $payload, $key === null ? self::key() : $key, true ) );
+        $want = self::b64( hash_hmac( 'sha256', $payload . '|' . self::agentHash( $agent ), $key === null ? self::key() : $key, true ) );
         if ( !hash_equals( $want, $parts[5] ) )
             return null;
         if ( (int)$parts[4] < ( $now === null ? time() : (int)$now ) )

@@ -14,15 +14,17 @@ class expCodePreviewAssetsTest extends TestCase
     public function testPreviewToken()
     {
         $key = str_repeat( 'k', 64 );
-        $t = expCodePreview::token( 14, 'site', 'ger-DE', 2, 1000, $key );
+        $ua = 'Mozilla/5.0 test';
+        $t = expCodePreview::token( 14, 'site', 'ger-DE', 2, 1000, $key, $ua );
         $this->assertSame( array( 'user' => 14, 'siteAccess' => 'site', 'language' => 'ger-DE', 'node' => 2, 'expires' => 1000 + expCodePreview::TTL ),
-                           expCodePreview::verify( $t, 1001, $key ) );
-        $this->assertNull( expCodePreview::verify( $t, 1000 + expCodePreview::TTL + 1, $key ), 'expired' );
-        $this->assertNull( expCodePreview::verify( $t, 1001, str_repeat( 'x', 64 ) ), 'another key' );
+                           expCodePreview::verify( $t, 1001, $key, $ua ) );
+        $this->assertNull( expCodePreview::verify( $t, 1001, $key, 'curl/8' ), 'another browser' );
+        $this->assertNull( expCodePreview::verify( $t, 1000 + expCodePreview::TTL + 1, $key, $ua ), 'expired' );
+        $this->assertNull( expCodePreview::verify( $t, 1001, str_repeat( 'x', 64 ), $ua ), 'another key' );
         $parts = explode( '.', $t );
         $parts[0] = '1';
-        $this->assertNull( expCodePreview::verify( implode( '.', $parts ), 1001, $key ), 'another user' );
-        $this->assertNull( expCodePreview::verify( 'garbage', 1001, $key ) );
+        $this->assertNull( expCodePreview::verify( implode( '.', $parts ), 1001, $key, $ua ), 'another user' );
+        $this->assertNull( expCodePreview::verify( 'garbage', 1001, $key, $ua ) );
     }
 
     public function testTokensOfAStylesheet()

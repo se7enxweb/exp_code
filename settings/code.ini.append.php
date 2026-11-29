@@ -65,6 +65,49 @@ DefaultTabSize=4
 DefaultWordWrap=off
 DefaultMinimap=enabled
 
+# The WebSocket of co-editing and the terminal: the address the browser connects to (ws:// or wss://), served by
+# Velocity or by ./console exp:code:ws behind the web server's proxy. Empty: no co-editing (soft locks only).
+WebSocketUrl=
+
+[ShellSettings]
+# The terminal of the workbench (a full shell as the web site's user, never root): enabled | disabled. It needs the
+# WebSocket above, the policy visual/shell, the Administrator role and "Verify it's you"; every session is recorded
+# (var/<site>/exp_code/shell, 0600) and its start and end are audited. Read the security review first:
+# extension/exp_code/doc/eng-US/security-review.md
+Shell=disabled
+ShellCommand=/bin/bash
+# Seconds without input before a terminal is closed, and its longest life
+ShellIdleTimeout=900
+ShellMaxSeconds=14400
+ShellSessionsPerUser=2
+ShellSessionsTotal=8
+
+[ForgeSettings]
+# The forges of the repositories: id;type (github|gitlab|gitea);API address;web host of the remotes;the name of the
+# secret (Setup > Secrets) that holds the access token. A repository belongs to the forge whose host its remote names.
+Forges[]
+#Forges[]=github;github;https://api.github.com;github.com;code.forge.github
+#Forges[]=gitlab;gitlab;https://gitlab.com/api/v4;gitlab.com;code.forge.gitlab
+#Forges[]=gitea;gitea;https://gitea.example.com/api/v1;gitea.example.com;code.forge.gitea
+# Proposing a published changeset pushes a branch to PushRemote and opens a pull request against BaseBranch:
+# enabled | disabled
+AllowPush=disabled
+PushRemote=origin
+BaseBranch=main
+
+[CodeServerSettings]
+# code-server (./console exp:code:install code-server, ./console exp:code:server) behind the single sign-on proxy:
+# enabled | disabled. ProxyUrl: the proxy's address as the browser reaches it. SessionSeconds: a sign-in's life.
+CodeServer=disabled
+ProxyUrl=
+SessionSeconds=28800
+SecureCookie=enabled
+
+[InstallSettings]
+# Written by ./console exp:code:install
+PhpactorPath=
+CodeServerPath=
+
 [SecretSettings]
 # Files whose secret values are masked: open read-only and masked without the secrets policy; with it, after
 # "Verify it's you", unmasked. Regular expressions on the path relative to the installation.

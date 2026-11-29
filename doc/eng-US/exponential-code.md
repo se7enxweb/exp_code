@@ -231,6 +231,48 @@ part", "Next part"), read-only.
 ./console exp:code:rollback --file=<path> --backup=<id> [--apply]   a file back from a backup
 ```
 
+## Working together and the terminal
+
+### Soft locks
+
+Opening a file for editing takes a soft lock (renewed every four minutes, gone after ten without renewal). Others
+opening the file see "Also editing: Anna (10:12)". A lock never blocks anybody: the publish's base check and the
+merge decide.
+
+### Merging an outdated draft
+
+When the file changed since your draft was started, the banner and a refused publish offer **Merge**: the text your
+draft started from (kept, with secrets masked, when the draft was started), your draft and the file as it is now
+are merged line by line (git merge-file). Without conflict the draft is up to date at once; a conflict stays in the
+text between `<<<<<<< draft`, `||||||| base`, `=======` and `>>>>>>> published`, is listed in Problems, and blocks a
+publish until it is resolved.
+
+### Co-editing
+
+With a WebSocket (`code.ini [CodeSettings] WebSocketUrl`, served by `./console exp:code:ws` behind the web server's
+proxy), **Co-edit** (command palette, or the button beside "Also editing") joins the file's room: what one types
+appears for the others (Yjs), with their cursors and names; the status bar counts who is editing. Each user's
+changes still become their own draft and their own publish. Files with secrets are never co-edited. Without the
+WebSocket the soft locks remain.
+
+### The terminal
+
+Off by default. With `[ShellSettings] Shell=enabled`, the WebSocket, the `visual/shell` policy and the
+Administrator role, **Terminal** (Ctrl+`) opens a shell in the bottom panel as the web site's user (never root) in
+the installation folder, after "Verify it's you". It closes after `ShellIdleTimeout` seconds without input, after
+`ShellMaxSeconds`, and when the web session ends. Every session is recorded: the audit has its start and end, and
+`var/<site>/exp_code/shell/<session>.log` (0600) every line typed, with passwords and tokens redacted. Read
+[the security review](security-review.md) before switching it on. Windows hosts have no terminal in this release.
+
+### The WebSocket server
+
+```
+runuser -u <site user> -- ./console exp:code:ws --listen=127.0.0.1:18791
+```
+
+As a systemd service of the site's user, behind the web server (`wss://` path to `127.0.0.1:18791`), with
+`WebSocketUrl=wss://admin.example.com/exp-code-ws` in code.ini. It refuses to run as root.
+
 ## Overrides both ways
 
 - **From a file to its rules**: for a design file the Overrides view lists where it stands: the base template of a

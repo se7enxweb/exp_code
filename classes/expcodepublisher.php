@@ -250,6 +250,8 @@ class expCodePublisher
     public function lint( $path, $content )
     {
         $problems = array();
+        foreach ( expCodeMerge::markers( $content ) as $line )
+            $problems[] = array( 'severity' => 'error', 'source' => 'merge', 'message' => 'A merge conflict is not resolved yet.', 'line' => $line );
         $lang = expCodeWorkspace::language( $path );
         if ( $lang === 'php' || ( $lang === 'ini' && substr( $path, -4 ) === '.php' ) )
         {

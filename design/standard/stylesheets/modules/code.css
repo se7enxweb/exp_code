@@ -779,6 +779,18 @@ html.a4-code-focus body {
   color: var(--a4-ok);
 }
 
+.a4-code-terminal {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--a4-space-1);
+  background: var(--a4-code-bg);
+}
+
+.a4-code-terminal[hidden] {
+  display: none;
+}
+
 /* Status bar */
 .a4-code-status {
   display: flex;

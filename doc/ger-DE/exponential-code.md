@@ -245,6 +245,49 @@ Teil", "Nächster Teil"), schreibgeschützt.
 ./console exp:code:rollback --file=<Pfad> --backup=<ID> [--apply]   eine Datei aus einer Sicherung
 ```
 
+## Zusammenarbeit und Terminal
+
+### Weiche Sperren
+
+Wer eine Datei zum Bearbeiten öffnet, nimmt eine weiche Sperre (alle vier Minuten erneuert, nach zehn ohne Erneuerung
+weg). Andere sehen "Ebenfalls in Bearbeitung: Anna (10:12)". Eine Sperre blockiert niemanden; es entscheiden die
+Basis-Prüfung beim Veröffentlichen und das Zusammenführen.
+
+### Einen veralteten Entwurf zusammenführen
+
+Hat sich die Datei seit Beginn des Entwurfs geändert, bieten das Banner und eine abgelehnte Veröffentlichung
+**Zusammenführen** an: der Ausgangstext des Entwurfs (beim Beginn aufbewahrt, Geheimnisse maskiert), der Entwurf und
+die aktuelle Datei werden zeilenweise zusammengeführt (git merge-file). Ohne Konflikt ist der Entwurf sofort aktuell;
+ein Konflikt bleibt zwischen `<<<<<<< draft`, `||||||| base`, `=======` und `>>>>>>> published` im Text, steht in
+Probleme und verhindert das Veröffentlichen, bis er gelöst ist.
+
+### Gemeinsam bearbeiten
+
+Mit einem WebSocket (`code.ini [CodeSettings] WebSocketUrl`, bedient von `./console exp:code:ws` hinter dem Proxy
+des Webservers) tritt **Gemeinsam bearbeiten** (Befehlspalette oder die Schaltfläche neben "Ebenfalls in Bearbeitung")
+dem Raum der Datei bei: was einer tippt, erscheint bei den anderen (Yjs), mit Cursor und Namen; die Statusleiste
+zählt die Bearbeitenden. Jeder hat weiterhin seinen eigenen Entwurf und seine eigene Veröffentlichung. Dateien mit
+Geheimnissen werden nie gemeinsam bearbeitet. Ohne WebSocket bleiben die weichen Sperren.
+
+### Das Terminal
+
+Ausgeschaltet. Mit `[ShellSettings] Shell=enabled`, dem WebSocket, der Richtlinie `visual/shell` und der Rolle
+Administrator öffnet **Terminal** (Strg+`) nach "Identität bestätigen" eine Shell im unteren Bereich, als Benutzer
+der Website (nie root), im Ordner der Installation. Es schließt nach `ShellIdleTimeout` Sekunden ohne Eingabe, nach
+`ShellMaxSeconds` und wenn die Web-Sitzung endet. Jede Sitzung wird aufgezeichnet: Start und Ende im Audit, jede
+Eingabezeile in `var/<site>/exp_code/shell/<Sitzung>.log` (0600), Passwörter und Tokens geschwärzt. Vor dem
+Einschalten [die Sicherheitsprüfung](sicherheitspruefung.md) lesen. Windows-Hosts haben in dieser Version kein
+Terminal.
+
+### Der WebSocket-Server
+
+```
+runuser -u <Website-Benutzer> -- ./console exp:code:ws --listen=127.0.0.1:18791
+```
+
+Als systemd-Dienst des Website-Benutzers hinter dem Webserver (`wss://`-Pfad auf `127.0.0.1:18791`), mit
+`WebSocketUrl=wss://admin.example.com/exp-code-ws` in code.ini. Er verweigert den Start als root.
+
 ## Overrides in beide Richtungen
 
 - **Von der Datei zu ihren Regeln**: Für eine Design-Datei zeigt die Ansicht Overrides, wo sie steht: als

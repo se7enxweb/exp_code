@@ -91,6 +91,17 @@ class expCodeApi
             case 'search': return $this->search( $request );
             case 'replace': return $this->replace( $request );
             case 'readChunk': return $this->readChunk( $request );
+            case 'lock': return $this->lock( $request );
+            case 'unlock': return $this->unlock( $request );
+            case 'mergeDraft': return $this->mergeDraft( $request );
+            case 'wsTicket': return $this->wsTicket( $request );
+            case 'forgeRepos': return $this->forgeRepos();
+            case 'forgePulls': return array( 'pulls' => $this->forge( $request )->pullRequests( isset( $request['state'] ) && in_array( $request['state'], array( 'open', 'closed', 'all' ), true ) ? $request['state'] : 'open' ) );
+            case 'forgePull': return $this->forgePull( $request );
+            case 'forgeIssues': return array( 'issues' => $this->forge( $request )->issues( isset( $request['state'] ) && in_array( $request['state'], array( 'open', 'closed', 'all' ), true ) ? $request['state'] : 'open' ) );
+            case 'forgeComment': return $this->forgeComment( $request );
+            case 'forgePropose': return $this->forgePropose( $request );
+            case 'codeServerLink': return $this->codeServerLink();
         }
         throw new expCodeException( 400, 'Unknown action.' );
     }
@@ -119,7 +130,11 @@ class expCodeApi
             'siteAccess' => isset( $GLOBALS['eZCurrentAccess']['name'] ) ? (string)$GLOBALS['eZCurrentAccess']['name'] : '',
             'commitPrefixes' => array_values( (array)$ini->variable( 'CodeSettings', 'CommitPrefixes' ) ),
             'gitCommit' => $ini->variable( 'CodeSettings', 'GitCommit' ) === 'enabled',
-            'user' => array( 'login' => (string)$this->user->attribute( 'login' ) ),
+            'user' => array( 'login' => (string)$this->user->attribute( 'login' ),
+                             'name' => $this->user->contentObject() ? (string)$this->user->contentObject()->attribute( 'name' ) : (string)$this->user->attribute( 'login' ) ),
+            'coedit' => preg_match( '#^wss?://#', trim( (string)$ini->variable( 'CodeSettings', 'WebSocketUrl' ) ) ) === 1,
+            'shell' => expCodeWsServer::settingsFromIni()['shell'] && $this->access->has( 'shell' )
+                       && preg_match( '#^wss?://#', trim( (string)$ini->variable( 'CodeSettings', 'WebSocketUrl' ) ) ) === 1,
         );
     }
 
@@ -245,6 +260,13 @@ class expCodeApi
         if ( strlen( $content ) > $this->workspace->settings()['large'] )
             throw new expCodeException( 413, 'The draft is too large.' );
         $base = isset( $request['baseHash'] ) ? (string)$request['baseHash'] : ( is_file( $abs ) ? hash_file( 'sha256', $abs ) : '' );
+        // the text the draft starts from, for a 3-way merge when the file changes meanwhile
+        if ( is_file( $abs ) && $base !== '' && expCodeMerge::base( $base ) === null )
+        {
+            $raw = (string)file_get_contents( $abs );
+            if ( hash( 'sha256', $raw ) === $base )
+                expCodeMerge::keepBase( $base, $this->secrets->mask( $raw, $path )['text'] );
+        }
         $draft = expCodeDraft::saveFor( $this->userID(), $path, $content, $base );
         return array( 'saved' => true, 'modified' => (int)$draft->attribute( 'modified' ) );
     }
@@ -732,6 +754,211 @@ class expCodeApi
         return array( 'path' => $path, 'size' => $size, 'offset' => $offset, 'length' => strlen( $chunk ), 'content' => $this->secrets->mask( $chunk, $path )['text'] );
     }
 
+    protected function lock( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'edit', $path );
+        $name = $this->user->contentObject() ? (string)$this->user->contentObject()->attribute( 'name' ) : (string)$this->user->attribute( 'login' );
+        return array( 'others' => expCodeLocks::acquire( $path, $this->userID(), $name ), 'ttl' => expCodeLocks::TTL );
+    }
+
+    protected function unlock( array $request )
+    {
+        $path = $this->path( $request );
+        expCodeLocks::release( $path, $this->userID() );
+        return array( 'released' => true );
+    }
+
+    protected function mergeDraft( array $request )
+    {
+        $path = $this->path( $request );
+        $this->access->check( 'edit', $path );
+        $this->requireTable();
+        $draft = expCodeDraft::fetchFor( $this->userID(), $path );
+        if ( !$draft )
+            throw new expCodeException( 404, 'There is no draft to merge.' );
+        $abs = $this->workspace->absolute( $path );
+        $raw = is_file( $abs ) ? (string)file_get_contents( $abs ) : '';
+        $now = is_file( $abs ) ? hash( 'sha256', $raw ) : '';
+        if ( (string)$draft->attribute( 'base_hash' ) === $now )
+            return array( 'content' => (string)$draft->attribute( 'content' ), 'conflicts' => 0, 'lines' => array(), 'hash' => $now, 'merged' => false );
+        $base = expCodeMerge::base( (string)$draft->attribute( 'base_hash' ) );
+        if ( $base === null )
+            throw new expCodeException( 404, 'The text this draft started from is not kept; compare and merge by hand.' );
+        $m = expCodeMerge::merge( $base, (string)$draft->attribute( 'content' ), $this->secrets->mask( $raw, $path )['text'] );
+        expCodeMerge::keepBase( $now, $this->secrets->mask( $raw, $path )['text'] );
+        expCodeDraft::saveFor( $this->userID(), $path, $m['content'], $now );
+        return $m + array( 'hash' => $now, 'merged' => true );
+    }
+
+    /** The administration's own origin and session cookie bind a WebSocket ticket */
+    protected function wsTicket( array $request )
+    {
+        $url = trim( (string)eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'WebSocketUrl' ) );
+        if ( $url === '' || !preg_match( '#^wss?://#', $url ) )
+            throw new expCodeException( 503, 'Co-editing and the terminal need a WebSocket (code.ini WebSocketUrl).' );
+        $cookie = expCodeTicket::sessionCookieHash();
+        if ( $cookie === '' )
+            throw new expCodeException( 403, 'No session.' );
+        $kind = isset( $request['kind'] ) && in_array( $request['kind'], array( 'shell', 'renew' ), true ) ? (string)$request['kind'] : 'coedit';
+        $data = array( 'user' => $this->userID(), 'login' => (string)$this->user->attribute( 'login' ) );
+        if ( $kind === 'coedit' )
+        {
+            $path = $this->path( $request );
+            $this->access->check( 'edit', $path );
+            if ( $this->secrets->isSecretFile( $path ) )
+                throw new expCodeException( 403, 'Files with secrets are not co-edited.' );
+            $data['path'] = $path;
+        }
+        else
+        {
+            $shell = expCodeWsServer::settingsFromIni();
+            if ( !$shell['shell'] )
+                throw new expCodeException( 403, 'The terminal is disabled (code.ini [ShellSettings] Shell).' );
+            if ( !$this->access->has( 'shell' ) || !in_array( expCodeAccess::SCOPE_ALL, $this->access->summary()['shell'], true ) )
+                throw new expCodeException( 403, 'The terminal needs the shell policy.' );
+            $roles = array();
+            foreach ( (array)$this->user->roles() as $role )
+                $roles[] = (string)$role->attribute( 'name' );
+            if ( !in_array( 'Administrator', $roles, true ) )
+                throw new expCodeException( 403, 'The terminal is for administrators only.' );
+            // a new terminal asks "Verify it's you"; the renewal of an open one only proves the session is still good
+            if ( $kind === 'shell' )
+                $this->requireFresh( true );
+        }
+        $ticket = expCodeTicket::issue( $kind, $data, expCodeTicket::requestOrigin(), $cookie );
+        if ( $kind !== 'renew' )
+            self::audit( $kind === 'shell' ? 'access.code.shell.ticket' : 'system.code.coedit.ticket', $kind === 'shell' ? 'shell' : $data['path'] );
+        return array( 'url' => rtrim( $url, '/' ) . '/' . ( $kind === 'coedit' ? 'coedit' : 'shell' ), 'ticket' => $ticket, 'expires' => expCodeTicket::TTL );
+    }
+
+    /** The repositories of the workspace with a configured forge */
+    protected function forgeRepos()
+    {
+        $this->requireGit();
+        $scm = new expCodeScm( $this->workspace );
+        $out = array();
+        foreach ( $scm->repositories() as $r )
+        {
+            $f = expCodeForge::forRepository( $r['top'] );
+            if ( $f )
+                $out[] = array( 'id' => $r['id'], 'label' => $r['label'], 'forge' => $f->type(), 'project' => $f->project() );
+        }
+        return array( 'repositories' => $out, 'push' => self::forgeSetting( 'AllowPush', 'disabled' ) === 'enabled' );
+    }
+
+    protected static function forgeSetting( $name, $default )
+    {
+        $ini = eZINI::instance( 'code.ini' );
+        return $ini->hasVariable( 'ForgeSettings', $name ) ? $ini->variable( 'ForgeSettings', $name ) : $default;
+    }
+
+    /** @return array the repository entry (with its folder) */
+    protected function forgeRepository( array $request )
+    {
+        $this->requireGit();
+        $scm = new expCodeScm( $this->workspace );
+        foreach ( $scm->repositories() as $r )
+            if ( $r['id'] === ( isset( $request['repository'] ) ? (string)$request['repository'] : '' ) )
+                return $r;
+        throw new expCodeException( 404, 'The repository does not exist.' );
+    }
+
+    /** @return expCodeForge */
+    protected function forge( array $request )
+    {
+        $f = expCodeForge::forRepository( $this->forgeRepository( $request )['top'] );
+        if ( !$f )
+            throw new expCodeException( 404, 'No forge is configured for this repository (code.ini [ForgeSettings] Forges).' );
+        return $f;
+    }
+
+    protected function forgePull( array $request )
+    {
+        $f = $this->forge( $request );
+        $n = isset( $request['number'] ) ? (int)$request['number'] : 0;
+        return array( 'pull' => $f->pullRequest( $n ), 'files' => $f->files( $n ), 'comments' => $f->comments( $n ) );
+    }
+
+    protected function forgeComment( array $request )
+    {
+        $f = $this->forge( $request );
+        $body = trim( isset( $request['body'] ) ? (string)$request['body'] : '' );
+        if ( $body === '' || strlen( $body ) > 65536 )
+            throw new expCodeException( 400, 'The comment is empty or too long.' );
+        $c = $f->comment( isset( $request['number'] ) ? (int)$request['number'] : 0, $body );
+        self::audit( 'system.code.forge.comment', $this->forgeRepository( $request )['id'] );
+        return array( 'comment' => $c );
+    }
+
+    /**
+     * A published changeset proposed on the forge: a branch at the changeset's commit in that repository, pushed
+     * (code.ini [ForgeSettings] AllowPush=enabled, to PushRemote), then a pull or merge request against BaseBranch.
+     */
+    protected function forgePropose( array $request )
+    {
+        $repo = $this->forgeRepository( $request );
+        $f = $this->forge( $request );
+        if ( self::forgeSetting( 'AllowPush', 'disabled' ) !== 'enabled' )
+            throw new expCodeException( 403, 'Pushing to the forge is disabled (code.ini [ForgeSettings] AllowPush).' );
+        $entry = expCodeJournal::load( isset( $request['journal'] ) ? (string)$request['journal'] : '' );
+        if ( !$entry )
+            throw new expCodeException( 404, 'The change does not exist.' );
+        foreach ( $entry['files'] as $file )
+            $this->access->check( 'publish', $file['path'] );
+        $commit = '';
+        foreach ( $entry['commits'] as $c )
+            if ( !empty( $c['ok'] ) && realpath( $c['repository'] ) === realpath( $repo['top'] ) )
+                $commit = $c['commit'];
+        if ( $commit === '' )
+            throw new expCodeException( 404, 'The change has no commit in this repository.' );
+        $branch = isset( $request['branch'] ) ? trim( (string)$request['branch'] ) : '';
+        if ( !preg_match( '#^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$#', $branch ) || strpos( $branch, '..' ) !== false || substr( $branch, -5 ) === '.lock' )
+            throw new expCodeException( 400, 'The branch name is not valid.' );
+        $title = trim( isset( $request['title'] ) ? (string)$request['title'] : '' );
+        if ( $title === '' )
+            $title = $entry['name'] !== '' ? $entry['name'] : 'Changes from Exponential Code';
+        $this->requireFresh( true );
+        $remote = (string)self::forgeSetting( 'PushRemote', 'origin' );
+        $base = (string)self::forgeSetting( 'BaseBranch', 'main' );
+        $out = array();
+        $r = expCodeGit::run( $repo['top'], array( 'branch', $branch, $commit ) );
+        if ( $r['code'] !== 0 )
+            throw new expCodeException( 409, 'The branch could not be made: %error', array( 'error' => substr( $r['out'], 0, 200 ) ) );
+        $out[] = "git: branch $branch at $commit";
+        $r = expCodeGit::run( $repo['top'], array( 'push', $remote, 'refs/heads/' . $branch . ':refs/heads/' . $branch ), array(), 120 );
+        if ( $r['code'] !== 0 )
+            throw new expCodeException( 502, 'The push failed: %error', array( 'error' => substr( $r['out'], 0, 300 ), 'output' => $out ) );
+        $out[] = "git: pushed $branch to $remote";
+        $pr = $f->createPullRequest( $branch, $base, $title, (string)( $request['body'] ?? '' ) );
+        $out[] = 'forge: ' . ( $f->type() === 'gitlab' ? 'merge request !' : 'pull request #' ) . $pr['number'] . ' ' . $pr['url'];
+        self::audit( 'system.code.forge.propose', $repo['id'] );
+        return array( 'pull' => $pr, 'output' => $out );
+    }
+
+    /** A one-time sign-in to code-server through its proxy (Administrator, "Verify it's you") */
+    protected function codeServerLink()
+    {
+        $ini = eZINI::instance( 'code.ini' );
+        if ( !$ini->hasVariable( 'CodeServerSettings', 'CodeServer' ) || $ini->variable( 'CodeServerSettings', 'CodeServer' ) !== 'enabled' )
+            throw new expCodeException( 403, 'code-server is disabled (code.ini [CodeServerSettings] CodeServer).' );
+        $url = trim( (string)$ini->variable( 'CodeServerSettings', 'ProxyUrl' ) );
+        if ( !preg_match( '#^https?://#', $url ) )
+            throw new expCodeException( 503, 'code-server has no address (code.ini [CodeServerSettings] ProxyUrl).' );
+        if ( !$this->access->has( 'shell' ) || !in_array( expCodeAccess::SCOPE_ALL, $this->access->summary()['shell'], true ) )
+            throw new expCodeException( 403, 'The terminal needs the shell policy.' );
+        $roles = array();
+        foreach ( (array)$this->user->roles() as $role )
+            $roles[] = (string)$role->attribute( 'name' );
+        if ( !in_array( 'Administrator', $roles, true ) )
+            throw new expCodeException( 403, 'The terminal is for administrators only.' );
+        $this->requireFresh( true );
+        $cookie = expCodeTicket::sessionCookieHash();
+        $ticket = expCodeTicket::issue( 'codeserver', array( 'user' => $this->userID(), 'login' => (string)$this->user->attribute( 'login' ) ), '', $cookie );
+        self::audit( 'access.code.codeserver.ticket', 'code-server' );
+        return array( 'url' => rtrim( $url, '/' ) . '/?exp_code_sso=' . $ticket );
+    }
+
     protected function siteAccess( array $request )
     {
         $sa = isset( $request['siteAccess'] ) ? (string)$request['siteAccess'] : '';
@@ -796,13 +1023,17 @@ class expCodeApi
      *
      * @throws expCodeException
      */
-    protected function requireFresh()
+    protected function requireFresh( $always = false )
     {
         if ( !class_exists( 'expReauth' ) )
+        {
+            if ( $always )
+                throw new expCodeException( 403, "Verify it's you is not available on this installation." );
             return;
+        }
         $settings = expReauth::settings();
         $group = (string)eZINI::instance( 'code.ini' )->variable( 'CodeSettings', 'ReauthGroup' );
-        if ( empty( $settings['enabled'] ) || !isset( $settings['groups'][$group] ) || empty( $settings['groups'][$group]['enabled'] ) )
+        if ( !$always && ( empty( $settings['enabled'] ) || !isset( $settings['groups'][$group] ) || empty( $settings['groups'][$group]['enabled'] ) ) )
             return;
         if ( expReauth::isFresh( $this->user ) )
             return;

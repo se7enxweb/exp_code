@@ -297,6 +297,10 @@
         });
         ui.output.hidden = which !== 'output';
         ui.problems.hidden = which !== 'problems';
+        if (ui.terminal) {
+            ui.terminal.hidden = which !== 'terminal';
+            if (which === 'terminal' && state.term) { state.term.xterm.focus(); }
+        }
         if (state.panelHidden) {
             togglePanel();
         }
@@ -1070,6 +1074,205 @@
         });
     }
 
+    // ------------------------------------------------------------ C5: soft locks, merge, co-editing, the terminal
+
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            if (document.querySelector('script[data-exp-src="' + src + '"]')) { resolve(); return; }
+            var s = el('script', { src: src, 'data-exp-src': src });
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+
+    // a UMD library: through Monaco's AMD loader when it is on the page (the library then defines a module, not a global)
+    function loadModule(src, global) {
+        if (window.require && window.require.config && window.define && window.define.amd) {
+            return new Promise(function (resolve, reject) { window.require([src], resolve, reject); });
+        }
+        return loadScript(src).then(function () { return window[global]; });
+    }
+
+    function loadCss(href) {
+        if (!document.querySelector('link[data-exp-href="' + href + '"]')) {
+            document.head.appendChild(el('link', { rel: 'stylesheet', href: href, 'data-exp-href': href }));
+        }
+    }
+
+    // a soft lock while a file is open for editing; the others see who edits it
+    function lockTab(tab) {
+        if (!tab || tab.virtual || !tab.file || tab.file.readOnly) {
+            return;
+        }
+        api('lock', { path: tab.path }).then(function (r) {
+            tab.lockOthers = r.others;
+            if (tab.path === state.active) { renderBanner(); }
+        }).catch(function () { /* the lock is a courtesy */ });
+    }
+
+    function unlockTab(tab) {
+        if (tab && !tab.virtual) {
+            api('unlock', { path: tab.path }).catch(function () { /* expires anyway */ });
+        }
+    }
+
+    window.setInterval(function () {
+        state.tabs.forEach(function (tab) { lockTab(tab); });
+    }, 240000);
+
+    function mergeDraft(tab) {
+        tab = tab || activeTab();
+        if (!tab || !tab.model) {
+            return;
+        }
+        api('mergeDraft', { path: tab.path }).then(function (r) {
+            tab.model.setValue(r.content);
+            tab.saved = r.content;
+            tab.baseHash = r.hash;
+            tab.drafted = true;
+            tab.dirty = false;
+            if (tab.file.draft) { tab.file.draft.outdated = false; }
+            tab.problems = r.lines.filter(function (l, i) { return i % 4 === 0; }).map(function (l) {
+                return { severity: 'error', source: 'merge', line: l, column: 1, message: t('conflictHere') };
+            });
+            renderProblems(allProblems(tab));
+            renderTabs();
+            renderBanner();
+            renderStatus();
+            log(r.conflicts ? t('mergedConflicts', { count: r.conflicts, file: tab.path }) : t('mergedClean', { file: tab.path }), r.conflicts ? 'warn' : 'ok');
+            announce(r.conflicts ? t('mergedConflicts', { count: r.conflicts, file: tab.name }) : t('mergedClean', { file: tab.name }));
+            if (r.conflicts) { showPanel('problems'); }
+        }).catch(failed);
+    }
+
+    // co-editing: Yjs over the WebSocket (Velocity or exp:code:ws); without it the soft locks remain
+    function toggleCoedit() {
+        var tab = activeTab();
+        if (!tab || tab.virtual || !tab.model || !state.monaco) {
+            return;
+        }
+        if (tab.collab) {
+            stopCoedit(tab, t('coeditStopped'));
+            return;
+        }
+        if (!state.bootstrap.coedit || !config.collab) {
+            log(t('coeditUnavailable'), 'warn');
+            announce(t('coeditUnavailable'));
+            return;
+        }
+        loadScript(config.collab + '/exp-collab.js').then(function () {
+            return api('wsTicket', { kind: 'coedit', path: tab.path });
+        }).then(function (r) {
+            var C = window.ExpCollab;
+            var doc = new C.Y.Doc();
+            var text = doc.getText('content');
+            var provider = new C.WebsocketProvider(r.url, 'room', doc, { params: { ticket: r.ticket }, maxBackoffTime: 600000 });
+            var colors = ['#c2410c', '#1d4ed8', '#047857', '#7c3aed', '#b91c1c'];
+            provider.awareness.setLocalStateField('user', { name: state.bootstrap.user.name, color: colors[Math.floor(Math.random() * colors.length)] });
+            var collab = { doc: doc, provider: provider, binding: null, connected: false };
+            tab.collab = collab;
+            var seeded = false;
+            function bind() {
+                if (collab.binding || tab.collab !== collab) { return; }
+                if (text.length === 0 && !seeded) {
+                    seeded = true;
+                    text.insert(0, tab.model.getValue());
+                }
+                collab.binding = new C.MonacoBinding(text, tab.model, new Set([state.editor]), provider.awareness);
+                log(t('coeditOn', { file: tab.path }), 'ok');
+                announce(t('coeditOn', { file: tab.name }));
+                renderStatus();
+            }
+            provider.on('sync', function (synced) { if (synced) { bind(); } });
+            provider.on('status', function (e) {
+                if (e.status === 'connected') {
+                    collab.connected = true;
+                    // alone in the room: nobody answers the sync, the open text starts the document
+                    window.setTimeout(bind, 1500);
+                } else if (e.status === 'disconnected' && collab.connected) {
+                    // a ticket is good for one connection: no reconnect
+                    stopCoedit(tab, t('coeditStopped'));
+                }
+            });
+            provider.on('connection-error', function () { if (!collab.connected) { stopCoedit(tab, t('coeditFailed')); } });
+            provider.awareness.on('change', function () { renderStatus(); });
+        }).catch(failed);
+    }
+
+    function stopCoedit(tab, why) {
+        var c = tab.collab;
+        if (!c) { return; }
+        tab.collab = null;
+        try { if (c.binding) { c.binding.destroy(); } } catch (e) { /* gone */ }
+        try { c.provider.disconnect(); c.provider.destroy(); } catch (e) { /* gone */ }
+        try { c.doc.destroy(); } catch (e) { /* gone */ }
+        log(why);
+        renderStatus();
+    }
+
+    function coeditCount(tab) {
+        if (!tab || !tab.collab) { return 0; }
+        return tab.collab.provider.awareness.getStates().size;
+    }
+
+    // the terminal: a bottom panel tab, xterm.js over the WebSocket; only when enabled and for administrators
+    function openTerminal() {
+        if (!state.bootstrap.shell) {
+            log(t('shellUnavailable'), 'warn');
+            announce(t('shellUnavailable'));
+            return;
+        }
+        if (!ui.terminal) {
+            ui.terminal = el('div', { 'class': 'a4-code-terminal', role: 'region', 'aria-label': t('terminal') });
+            ui.panel.appendChild(ui.terminal);
+            ui.panelTabs.insertBefore(el('button', { type: 'button', 'aria-pressed': 'false', 'class': 'a4-code-ptab', 'data-panel': 'terminal',
+                onclick: function () { showPanel('terminal'); } }, [t('terminal')]), ui.panelTabs.lastChild);
+        }
+        showPanel('terminal');
+        if (state.term && state.term.ws && state.term.ws.readyState <= 1) {
+            state.term.xterm.focus();
+            return;
+        }
+        loadCss(config.xterm + '/css/xterm.css');
+        var libs = {};
+        loadModule(config.xterm + '/lib/xterm.js', 'Terminal').then(function (m) {
+            libs.Terminal = m.Terminal || m;
+            return loadModule(config.fit + '/addon-fit.js', 'FitAddon');
+        }).then(function (m) {
+            libs.FitAddon = m.FitAddon || m;
+            return api('wsTicket', { kind: 'shell' });
+        }).then(function (r) {
+            clear(ui.terminal);
+            var cs = getComputedStyle(document.documentElement);
+            var xterm = new libs.Terminal({ cols: 120, rows: 32, cursorBlink: true, fontFamily: cs.getPropertyValue('--a4-mono').trim() || 'monospace',
+                theme: { background: cs.getPropertyValue('--a4-code-bg').trim(), foreground: cs.getPropertyValue('--a4-code-ink').trim() },
+                screenReaderMode: true });
+            var fit = new libs.FitAddon();
+            xterm.loadAddon(fit);
+            xterm.open(ui.terminal);
+            var ws = new WebSocket(r.url + '?ticket=' + encodeURIComponent(r.ticket));
+            state.term = { xterm: xterm, ws: ws };
+            ws.onmessage = function (e) {
+                var m;
+                try { m = JSON.parse(e.data); } catch (err) { return; }
+                if (m.type === 'output') { xterm.write(m.data); }
+                if (m.type === 'closed') { xterm.write('\r\n[' + m.reason + ']\r\n'); log(t('shellClosed', { reason: m.reason })); }
+            };
+            // the terminal lives only while the web session does: a fresh ticket every four minutes
+            var renew = window.setInterval(function () {
+                if (ws.readyState !== 1) { window.clearInterval(renew); return; }
+                api('wsTicket', { kind: 'renew' }).then(function (x) { ws.send(JSON.stringify({ type: 'renew', ticket: x.ticket })); })
+                    .catch(function () { /* the server closes the terminal when no renewal comes */ });
+            }, 240000);
+            ws.onopen = function () { log(t('shellOpen')); xterm.focus(); };
+            ws.onclose = function () { window.clearInterval(renew); xterm.write('\r\n[' + t('shellEnded') + ']\r\n'); };
+            xterm.onData(function (d) {
+                if (ws.readyState === 1) { ws.send(JSON.stringify({ type: 'input', data: d })); }
+            });
+        }).catch(failed);
+    }
+
     // ------------------------------------------------------------ C4: source control, changesets, search, history
 
     function scmView() {
@@ -1733,6 +1936,7 @@
             if (state.lang) {
                 state.lang.opened(tab);
             }
+            lockTab(tab);
             if (draft && draft.outdated) {
                 log(path + ': ' + t('draftOutdated'), 'warn');
             }
@@ -1865,7 +2069,13 @@
                     el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: revealLine }, [t('reveal')]) : null]);
             }
             if (f.draft && f.draft.outdated && tab.drafted) {
-                lines.push([t('draftOutdated'), el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: function () { compare(); } }, [t('compare')])]);
+                lines.push([t('draftOutdated'), el('span', { 'class': 'a4-code-chunk-nav' }, [
+                    el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: function () { compare(); } }, [t('compare')]),
+                    el('button', { type: 'button', 'class': 'a4-btn a4-btn-small a4-btn-primary', onclick: function () { mergeDraft(tab); } }, [t('merge')])])]);
+            }
+            if (tab.lockOthers && tab.lockOthers.length) {
+                lines.push([t('editedBy', { names: tab.lockOthers.map(function (o) { return o.name + ' (' + new Date(o.since * 1000).toTimeString().substring(0, 5) + ')'; }).join(', ') }),
+                    state.bootstrap.coedit ? el('button', { type: 'button', 'class': 'a4-btn a4-btn-small', onclick: function () { toggleCoedit(); } }, [t('coeditStart')]) : null]);
             }
         }
         lines.forEach(function (l) {
@@ -1878,7 +2088,8 @@
         var tab = activeTab();
         ui.statusPath.textContent = tab ? tab.path : '';
         ui.statusLang.textContent = tab && tab.file ? (tab.file.language || '') : '';
-        ui.statusDraft.textContent = !tab ? '' : tab.dirty ? t('unsaved') : tab.drafted ? t('hasDraft') : t('saved');
+        ui.statusDraft.textContent = (!tab ? '' : tab.dirty ? t('unsaved') : tab.drafted ? t('hasDraft') : t('saved')) +
+            (tab && tab.collab ? ' - ' + t('coeditPeople', { count: coeditCount(tab) }) : '');
         ui.publishBtn.disabled = !tab || tab.virtual || !tab.file.canPublish || (!tab.drafted && !tab.dirty);
         if (!tab) {
             ui.statusPos.textContent = '';
@@ -1991,6 +2202,8 @@
             return;
         }
         done.then(function () {
+            unlockTab(tab);
+            stopCoedit(tab, t('coeditStopped'));
             var i = state.tabs.indexOf(tab);
             state.tabs.splice(i, 1);
             if (tab.model) {
@@ -2179,10 +2392,11 @@
                 log(err.message, 'warn');
                 compare(undefined, d.current);
                 tab.pendingHash = d.hash;
-                modal(t('publish'), [el('p', { text: err.message })], [{ label: t('publishAnyway'), primary: true, run: function () {
-                    tab.baseHash = tab.pendingHash;
-                    publishDialog(true);
-                } }]);
+                modal(t('publish'), [el('p', { text: err.message })], [{ label: t('merge'), primary: true, run: function () { closeDiff(); mergeDraft(tab); } },
+                    { label: t('publishAnyway'), run: function () {
+                        tab.baseHash = tab.pendingHash;
+                        publishDialog(true);
+                    } }]);
                 return;
             }
             if (err.status === 422 && d.problems) {
@@ -2215,6 +2429,9 @@
         ['workbench.view.scm', 'sourceControl', function () { showView('scm'); }],
         ['workbench.view.search', 'search', function () { showView('search'); }],
         ['code.blame', 'toggleBlame', function () { toggleBlame(); }],
+        ['code.merge', 'merge', function () { mergeDraft(); }],
+        ['code.coedit', 'coeditStart', function () { toggleCoedit(); }],
+        ['code.terminal', 'terminal', function () { openTerminal(); }],
         ['code.compareHead', 'compareHead', function () { var tab = activeTab(); if (tab && !tab.virtual) { diffHead(tab.path, 'M'); } }],
         ['code.timeline', 'timeline', function () { showView('outline'); }],
         ['workbench.view.tokens', 'tokens', function () { showView('tokens'); }],
@@ -2240,7 +2457,7 @@
         ['ctrl+s', 'code.saveDraft'], ['ctrl+alt+p', 'code.publish'], ['ctrl+w', 'workbench.closeEditor'], ['ctrl+b', 'workbench.toggleSidebar'],
         ['ctrl+j', 'workbench.togglePanel'], ['ctrl+k z', 'workbench.focusMode'], ['ctrl+,', 'workbench.openSettings'],
         ['ctrl+k ctrl+s', 'workbench.openKeybindings'], ['ctrl+shift+e', 'workbench.view.explorer'], ['ctrl+alt+g', 'code.goToUrl'],
-        ['shift+alt+f', 'editor.formatDocument'], ['ctrl+alt+o', 'workbench.view.outline'], ['ctrl+alt+n', 'code.newOverride'], ['ctrl+k v', 'code.preview'], ['ctrl+shift+f', 'workbench.view.search'], ['ctrl+shift+g', 'workbench.view.scm'], ['ctrl+alt+b', 'code.blame']
+        ['shift+alt+f', 'editor.formatDocument'], ['ctrl+alt+o', 'workbench.view.outline'], ['ctrl+alt+n', 'code.newOverride'], ['ctrl+k v', 'code.preview'], ['ctrl+shift+f', 'workbench.view.search'], ['ctrl+shift+g', 'workbench.view.scm'], ['ctrl+alt+b', 'code.blame'], ['ctrl+`', 'code.terminal']
     ];
 
     function setTheme(choice) {
