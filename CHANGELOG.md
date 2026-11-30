@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.0.1 (not released yet)
+## 0.0.0.1 (2026-11-29)
 
 The first version of Exponential Code.
 
