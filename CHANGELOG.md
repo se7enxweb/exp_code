@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.0.2 (2026-12-01)
+
+### Fixed
+
+- Fixed: The code workbench's frame has its own class, `.a4-code-workbench`. 0.0.0.1 styled the shared admin class
+  `.a4-code` as the workbench frame (flex, 70vh, at least 360px high), and the admin stylesheet bundle applied that
+  to every `.a4-code` in the administration, so monospace snippets on other admin pages (ezupdate, git_manager, the
+  App Store) became large empty boxes. The shared `.a4-code` is monospace text again; the workbench looks and works
+  as before.
+
 ## 0.0.0.1 (2026-11-29)
 
 The first version of Exponential Code.
