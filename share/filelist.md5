@@ -1,8 +1,8 @@
 name: exp_code
-version: 0.0.0.1
+version: 0.0.0.2
 files_count: 171
 
-1e4b3e393a24c718eb56d9b3716123da  CHANGELOG.md
+f43d564add117bff1c8860638aae4250  CHANGELOG.md
 0636e73ff0215e8d672dc4c32c317bb3  LICENSE
 ae7939d4a3349b54f80a43f283e9e0d1  README.md
 167e85ff2842d91ce7aa45672ec826dd  THIRD_PARTY_LICENSES.txt
@@ -55,10 +55,10 @@ a4c757f6469c86b0af813b1ebdeddcba  classes/runnable/views/visual/codereauth.php
 a3ba28e7b3c21a8108faefbbd3b69aab  composer.json
 beedb7cdae6c6b2f210cc8167b26c1fb  design/standard/javascript/exp_code/language.js
 5abf1c3b9b9b6da2b541e1d56dcf1d07  design/standard/javascript/exp_code/workbench.js
-478759f6e35f599581e02bff63d66570  design/standard/stylesheets/modules/code.css
+104ae10a766a50cfac0bae9973842a4f  design/standard/stylesheets/modules/code.css
 a80e4a2193a25fe5e0c893233ffb51b8  design/standard/templates/tabs/exp_code.tpl
 0ff1e630232b026d06f535a2b01d1c1a  design/standard/templates/tabs/exp_code_header.tpl
-eca13e1847a5acf122640c1251cc4d2b  design/standard/templates/visual/code_workbench.tpl
+aaaacb299038ec83e0d3d5d0baf016df  design/standard/templates/visual/code_workbench.tpl
 6c4a408792c4dad7c88018be2e2353f3  doc/eng-US/accessibility.md
 cb827408f40882c755474b8a6f317928  doc/eng-US/exponential-code.md
 2b10ade0a9acb8f60e67c07c4ff317fe  doc/eng-US/extending.md
@@ -139,8 +139,8 @@ c7a50d17b08d23b3ea5b3061423e875f  doc/images/view-scm-dark.webp
 0563da564cda93d73141f96ea26fbae7  doc/images/view-tokens-light.webp
 6d4aef246e76d1e79c7f45b7858dfb35  doc/images/workbench-dark.webp
 31ac53ebc6c039967536a6c34833dca1  doc/images/workbench-light.webp
-a3b229f696e5cb50cff5e53c8659930c  extension.xml
-473014d31ffd38d311c8ab23cd72f1cc  ezinfo.php
+ef42ada37a1a7b04e512f739f5da029e  extension.xml
+c7b154bba104e6cbf4e981308d262db7  ezinfo.php
 cf688f0eaec0a5d2f8240fd895de4498  modules/visual/code.php
 c70920f09a96724f5d6247fb34989547  modules/visual/codeapi.php
 5603f1c9bc597ccc0365c5afb2812e30  modules/visual/codepreviewrender.php
