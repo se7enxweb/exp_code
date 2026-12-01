@@ -6,7 +6,7 @@
  * workbench.js sets from the window and the dragged sash.
  */
 
-.a4-code {
+.a4-code-workbench {
   display: flex;
   flex-direction: column;
   height: var(--a4-code-height, 70vh);
@@ -21,7 +21,7 @@
   position: relative;
 }
 
-html.a4-code-focus .a4-code {
+html.a4-code-focus .a4-code-workbench {
   position: fixed;
   inset: 0;
   height: auto;
@@ -95,7 +95,7 @@ html.a4-code-focus body {
   border-color: var(--a4-line-strong);
 }
 
-.a4-code :focus-visible {
+.a4-code-workbench :focus-visible {
   outline: 2px solid var(--a4-ring);
   outline-offset: -2px;
 }
@@ -110,8 +110,8 @@ html.a4-code-focus body {
   border-right: 1px solid var(--a4-line);
 }
 
-.a4-code.is-side-hidden .a4-code-side,
-.a4-code.is-side-hidden .a4-code-sash {
+.a4-code-workbench.is-side-hidden .a4-code-side,
+.a4-code-workbench.is-side-hidden .a4-code-sash {
   display: none;
 }
 
@@ -765,29 +765,29 @@ html.a4-code-focus body {
 }
 
 /* The AAA contrast mode (workbench.contrast = aaa): text at full contrast, stronger lines, a wider focus ring */
-.a4-code.is-aaa .a4-code-note,
-.a4-code.is-aaa .a4-code-label,
-.a4-code.is-aaa .a4-code-palette-hint,
-.a4-code.is-aaa .a4-code-tab,
-.a4-code.is-aaa .a4-code-ptab,
-.a4-code.is-aaa .a4-code-act,
-.a4-code.is-aaa .a4-code-crumbs ol,
-.a4-code.is-aaa .a4-code-side-title,
-.a4-code.is-aaa .a4-code-token-value,
-.a4-code.is-aaa .a4-code-log time {
+.a4-code-workbench.is-aaa .a4-code-note,
+.a4-code-workbench.is-aaa .a4-code-label,
+.a4-code-workbench.is-aaa .a4-code-palette-hint,
+.a4-code-workbench.is-aaa .a4-code-tab,
+.a4-code-workbench.is-aaa .a4-code-ptab,
+.a4-code-workbench.is-aaa .a4-code-act,
+.a4-code-workbench.is-aaa .a4-code-crumbs ol,
+.a4-code-workbench.is-aaa .a4-code-side-title,
+.a4-code-workbench.is-aaa .a4-code-token-value,
+.a4-code-workbench.is-aaa .a4-code-log time {
   color: var(--a4-ink);
 }
 
-.a4-code.is-aaa,
-.a4-code.is-aaa .a4-code-side,
-.a4-code.is-aaa .a4-code-tabs,
-.a4-code.is-aaa .a4-code-status,
-.a4-code.is-aaa .a4-code-panel,
-.a4-code.is-aaa .a4-code-activity {
+.a4-code-workbench.is-aaa,
+.a4-code-workbench.is-aaa .a4-code-side,
+.a4-code-workbench.is-aaa .a4-code-tabs,
+.a4-code-workbench.is-aaa .a4-code-status,
+.a4-code-workbench.is-aaa .a4-code-panel,
+.a4-code-workbench.is-aaa .a4-code-activity {
   border-color: var(--a4-line-strong);
 }
 
-.a4-code.is-aaa :focus-visible {
+.a4-code-workbench.is-aaa :focus-visible {
   outline-width: 3px;
 }
 
@@ -801,7 +801,7 @@ html.a4-code-focus body {
   background: var(--a4-card);
 }
 
-.a4-code.is-panel-hidden .a4-code-panel {
+.a4-code-workbench.is-panel-hidden .a4-code-panel {
   display: none;
 }
 
@@ -1068,7 +1068,7 @@ html.a4-code-focus body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .a4-code * {
+  .a4-code-workbench * {
     transition: none;
   }
 }
@@ -1084,6 +1084,6 @@ html.a4-code-focus body {
 }
 
 /* hidden means hidden, also for components that set their own display (a4-btn) */
-.a4-code [hidden] {
+.a4-code-workbench [hidden] {
   display: none !important;
 }
