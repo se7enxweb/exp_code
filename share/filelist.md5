@@ -1,5 +1,5 @@
 name: exp_code
-version: 0.0.0.2
+version: 0.0.0.3
 files_count: 171
 
 f43d564add117bff1c8860638aae4250  CHANGELOG.md
@@ -52,7 +52,7 @@ d27d2bc3030b74a87c742f2ff4765a16  classes/runnable/views/visual/code.php
 ffefdbfefc8fb79179e03caa944b571e  classes/runnable/views/visual/codeapi.php
 2769054409dc786ac2022b4dbf1ecc18  classes/runnable/views/visual/codepreviewrender.php
 a4c757f6469c86b0af813b1ebdeddcba  classes/runnable/views/visual/codereauth.php
-a3ba28e7b3c21a8108faefbbd3b69aab  composer.json
+4743783c6a49d53b589d266f6b6ae376  composer.json
 beedb7cdae6c6b2f210cc8167b26c1fb  design/standard/javascript/exp_code/language.js
 5abf1c3b9b9b6da2b541e1d56dcf1d07  design/standard/javascript/exp_code/workbench.js
 104ae10a766a50cfac0bae9973842a4f  design/standard/stylesheets/modules/code.css
@@ -139,8 +139,8 @@ c7a50d17b08d23b3ea5b3061423e875f  doc/images/view-scm-dark.webp
 0563da564cda93d73141f96ea26fbae7  doc/images/view-tokens-light.webp
 6d4aef246e76d1e79c7f45b7858dfb35  doc/images/workbench-dark.webp
 31ac53ebc6c039967536a6c34833dca1  doc/images/workbench-light.webp
-ef42ada37a1a7b04e512f739f5da029e  extension.xml
-c7b154bba104e6cbf4e981308d262db7  ezinfo.php
+4c8c36f0920f2b4eed8e2f42cb973e25  extension.xml
+52724c821ab79acec40c4c53bec86c68  ezinfo.php
 cf688f0eaec0a5d2f8240fd895de4498  modules/visual/code.php
 c70920f09a96724f5d6247fb34989547  modules/visual/codeapi.php
 5603f1c9bc597ccc0365c5afb2812e30  modules/visual/codepreviewrender.php
