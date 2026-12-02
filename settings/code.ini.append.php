@@ -65,6 +65,11 @@ DefaultTabSize=4
 DefaultWordWrap=off
 DefaultMinimap=enabled
 
+# enabled: Exponential Code only reads. Files are shown and searched, never saved, published, committed, reverted or
+# restored; secret files stay closed; the terminal and code-server are off, whatever the policies and [ShellSettings]
+# say. The kernel's demo mode (EXP_DEMO_MODE) makes it read-only as well, without this setting.
+ReadOnly=disabled
+
 # The WebSocket of co-editing and the terminal: the address the browser connects to (ws:// or wss://), served by
 # Velocity or by ./console exp:code:ws behind the web server's proxy. Empty: no co-editing (soft locks only).
 WebSocketUrl=

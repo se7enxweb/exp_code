@@ -70,7 +70,7 @@ class expCodeWsServer
         $get = function ( $name, $default ) use ( $ini ) {
             return $ini->hasVariable( 'ShellSettings', $name ) ? $ini->variable( 'ShellSettings', $name ) : $default;
         };
-        return array( 'shell' => $get( 'Shell', 'disabled' ) === 'enabled', 'shellCommand' => (string)$get( 'ShellCommand', '/bin/bash' ),
+        return array( 'shell' => $get( 'Shell', 'disabled' ) === 'enabled' && expCodeAccess::readOnlyReason() === '', 'shellCommand' => (string)$get( 'ShellCommand', '/bin/bash' ),
                       'idle' => max( 60, (int)$get( 'ShellIdleTimeout', 900 ) ), 'max' => max( 300, (int)$get( 'ShellMaxSeconds', 14400 ) ),
                       'perUser' => max( 1, (int)$get( 'ShellSessionsPerUser', 2 ) ), 'total' => max( 1, (int)$get( 'ShellSessionsTotal', 8 ) ),
                       'cols' => 120, 'rows' => 32 );

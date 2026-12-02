@@ -3075,6 +3075,10 @@
             createEditor(all[1]);
             showView(state.view);
             activate(null);
+            if (state.bootstrap.readOnly) {
+                log(t(state.bootstrap.readOnly === 'demo' ? 'readOnlyDemo' : 'readOnlySetting'), 'warn');
+                announce(t(state.bootstrap.readOnly === 'demo' ? 'readOnlyDemo' : 'readOnlySetting'));
+            }
             if (config.tableMissing) {
                 log('exp_code_draft: ./console exp:upgrade --apply', 'warn');
             }

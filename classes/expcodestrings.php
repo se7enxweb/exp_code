@@ -217,6 +217,8 @@ class expCodeStrings
             'coeditOn' => 'Co-editing %file',
             'coeditFailed' => 'Co-editing could not connect',
             'shellUnavailable' => 'The terminal is disabled or not allowed for you.',
+            'readOnlyDemo' => 'Read-only: this is a demo, so files cannot be saved or published and the terminal is off.',
+            'readOnlySetting' => 'Read-only: files cannot be saved or published here, and the terminal is off.',
             'terminal' => 'Terminal',
             'shellClosed' => 'The terminal closed: %reason',
             'shellOpen' => 'Terminal open; the session is recorded',

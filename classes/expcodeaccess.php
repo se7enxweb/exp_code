@@ -41,6 +41,31 @@ class expCodeAccess
             foreach ( self::FUNCTIONS as $function )
                 $this->scopes[$function] = isset( $scopes[$function] ) ? array_values( (array)$scopes[$function] ) : array();
         }
+        // read-only (code.ini [CodeSettings] ReadOnly, or demo mode): reading only, whatever the policies say
+        if ( self::readOnlyReason() !== '' )
+        {
+            foreach ( self::FUNCTIONS as $function )
+                if ( $function !== 'read' )
+                    $this->scopes[$function] = array();
+        }
+    }
+
+    /**
+     * Why Exponential Code is read-only on this installation: 'demo' in the kernel's demo mode (EXP_DEMO_MODE, a
+     * public demo whose administrator password everybody knows), 'setting' with code.ini [CodeSettings]
+     * ReadOnly=enabled, '' when it is not. Read-only means files are shown and searched, never saved, published,
+     * committed, reverted or restored, secret files stay closed, and the terminal and code-server are off.
+     *
+     * @return string
+     */
+    public static function readOnlyReason()
+    {
+        if ( class_exists( 'expDemoMode' ) && method_exists( 'expDemoMode', 'enabled' ) && expDemoMode::enabled() )
+            return 'demo';
+        $ini = eZINI::instance( 'code.ini' );
+        if ( $ini->hasVariable( 'CodeSettings', 'ReadOnly' ) && $ini->variable( 'CodeSettings', 'ReadOnly' ) === 'enabled' )
+            return 'setting';
+        return '';
     }
 
     /**

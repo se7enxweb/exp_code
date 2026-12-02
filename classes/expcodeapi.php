@@ -23,6 +23,15 @@ class expCodeApi
     /** @var eZUser */
     protected $user;
 
+    /**
+     * The actions that only read, the ones left when Exponential Code is read-only (expCodeAccess::readOnlyReason()):
+     * no drafts, publishing, git, forge, AI, locks, terminal or co-editing tickets, reverts or restores, no logs.
+     */
+    const READ_ONLY_ACTIONS = array( 'bootstrap', 'tree', 'open', 'find', 'drafts', 'overrides', 'sources', 'resolveUrl',
+        'catalog', 'doc', 'lint', 'definition', 'iniSchema', 'whereUsed', 'format', 'outline', 'overrideTargets',
+        'overridePlan', 'previewUrl', 'assetInfo', 'compareBase', 'tokens', 'scmRepos', 'scmChanges', 'scmShow', 'scmBlame',
+        'timeline', 'changesets', 'journal', 'backupRead', 'deletedFiles', 'search', 'readChunk', 'php' );
+
     public function __construct( expCodeWorkspace $workspace = null, expCodeAccess $access = null, expCodeSecrets $secrets = null, eZUser $user = null )
     {
         $this->workspace = $workspace ?: new expCodeWorkspace();
@@ -43,6 +52,10 @@ class expCodeApi
         $action = isset( $request['action'] ) ? (string)$request['action'] : '';
         if ( !$this->access->has( 'read' ) )
             throw new expCodeException( 403, 'You do not have access to Exponential Code.' );
+        if ( !in_array( $action, self::READ_ONLY_ACTIONS, true ) && expCodeAccess::readOnlyReason() !== '' )
+            throw new expCodeException( 403, expCodeAccess::readOnlyReason() === 'demo'
+                ? 'Exponential Code is read-only in demo mode.'
+                : 'Exponential Code is read-only here (code.ini [CodeSettings] ReadOnly).' );
         switch ( $action )
         {
             case 'bootstrap': return $this->bootstrap( $request );
@@ -140,6 +153,7 @@ class expCodeApi
             'contributions' => expCodeContributions::collect(),
             'ai' => expCodeAi::unavailable() === '',
             'phpactor' => expCodePhpactor::path() !== null,
+            'readOnly' => expCodeAccess::readOnlyReason(),
             'shell' => expCodeWsServer::settingsFromIni()['shell'] && $this->access->has( 'shell' )
                        && preg_match( '#^wss?://#', trim( (string)$ini->variable( 'CodeSettings', 'WebSocketUrl' ) ) ) === 1,
         );
@@ -947,6 +961,8 @@ class expCodeApi
     protected function codeServerLink()
     {
         $ini = eZINI::instance( 'code.ini' );
+        if ( expCodeAccess::readOnlyReason() !== '' )
+            throw new expCodeException( 403, 'code-server is off while Exponential Code is read-only.' );
         if ( !$ini->hasVariable( 'CodeServerSettings', 'CodeServer' ) || $ini->variable( 'CodeServerSettings', 'CodeServer' ) !== 'enabled' )
             throw new expCodeException( 403, 'code-server is disabled (code.ini [CodeServerSettings] CodeServer).' );
         $url = trim( (string)$ini->variable( 'CodeServerSettings', 'ProxyUrl' ) );
