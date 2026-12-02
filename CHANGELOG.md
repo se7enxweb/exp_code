@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.0.4 (2026-12-01)
+
+### Added
+
+- Added: A read-only mode, `code.ini [CodeSettings] ReadOnly=enabled` (default `disabled`). Files are shown, searched
+  and compared, but never saved as drafts, published, committed, reverted or restored; secret files stay closed;
+  the terminal and code-server are off whatever `[ShellSettings]` and the policies say. The server refuses every
+  other action with 403 (`expCodeApi::READ_ONLY_ACTIONS` lists the ones left), and the workbench says it is
+  read-only.
+- Added: The kernel's demo mode (`EXP_DEMO_MODE=1`, a public demo whose administrator password everybody knows)
+  makes Exponential Code read-only and keeps the terminal off by itself, without a setting.
+
 ## 0.0.0.2 (2026-12-01)
 
 ### Fixed

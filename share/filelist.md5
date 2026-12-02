@@ -1,8 +1,8 @@
 name: exp_code
-version: 0.0.0.3
+version: 0.0.0.4
 files_count: 171
 
-f43d564add117bff1c8860638aae4250  CHANGELOG.md
+3477b9e4d2ab528fd5f7a2af7b4ee4df  CHANGELOG.md
 0636e73ff0215e8d672dc4c32c317bb3  LICENSE
 ae7939d4a3349b54f80a43f283e9e0d1  README.md
 167e85ff2842d91ce7aa45672ec826dd  THIRD_PARTY_LICENSES.txt
@@ -14,9 +14,9 @@ b7dda7b37e7145a171e6dc98343f2ab8  bin/php/codestatus.php
 528264ddfac4741be2e16f25f19723e9  bin/php/codews.php
 b4aab86e162467a3878f9f2794313d93  build/filelist.py
 54b87849e41925b33883ff92742065c6  build/reference-docs.py
-a8f94a9d7ad3550e71d3243492942bce  classes/expcodeaccess.php
+f7a679b03a16f6d037cbb3ae2a8b1c7e  classes/expcodeaccess.php
 334278613f99a4340b31e842a1604361  classes/expcodeai.php
-f73d605ea2c3c3ab78e288b72a6dbd72  classes/expcodeapi.php
+5c901586c7ba7070c2f7e3d4d392ddb7  classes/expcodeapi.php
 42d2f2f830c7110e6c580b197cc1acbb  classes/expcodeassets.php
 617d0b0960dd0137a31934195749c19b  classes/expcodecontributions.php
 8e322f97c9e7decb5353cb69bc7945bc  classes/expcodedraft.php
@@ -41,20 +41,20 @@ b0da3ae7e149162c84ef0d2f1107f3d2  classes/expcodepublisher.php
 1c2b84f9627507508f2ea28f71b0d2d4  classes/expcodescm.php
 3c270fbbbf532e549db83e11d821d821  classes/expcodesearch.php
 076de6a6c2cf9aa9237c2438a0e32a87  classes/expcodesecrets.php
-75bd2c4ca9553b7e4742f7eb8a47f4e9  classes/expcodestrings.php
+15c0e12e58f94e2a26c8feb17e89c973  classes/expcodestrings.php
 d04b89eff503471e416afb8e881b2177  classes/expcodeticket.php
 bd96cdbdc04025d97e90b262c85daaa3  classes/expcodetplanalyzer.php
 a1ae7eea7f66438a393000af03c47f26  classes/expcodeupgradestepdrafttable.php
 cbcdb2421dae8bf1ad180f054867fc64  classes/expcodeusersettings.php
 78975f78abc6418e3f891a449ae4ff1d  classes/expcodeworkspace.php
-c4feda2232b848f6d31d368563dc869e  classes/expcodewsserver.php
+a7dc765bfe67283f5da98e3142088e97  classes/expcodewsserver.php
 d27d2bc3030b74a87c742f2ff4765a16  classes/runnable/views/visual/code.php
 ffefdbfefc8fb79179e03caa944b571e  classes/runnable/views/visual/codeapi.php
 2769054409dc786ac2022b4dbf1ecc18  classes/runnable/views/visual/codepreviewrender.php
 a4c757f6469c86b0af813b1ebdeddcba  classes/runnable/views/visual/codereauth.php
 4743783c6a49d53b589d266f6b6ae376  composer.json
 beedb7cdae6c6b2f210cc8167b26c1fb  design/standard/javascript/exp_code/language.js
-5abf1c3b9b9b6da2b541e1d56dcf1d07  design/standard/javascript/exp_code/workbench.js
+ffdbeda5367a8ff44bcb2f4a2a11b043  design/standard/javascript/exp_code/workbench.js
 104ae10a766a50cfac0bae9973842a4f  design/standard/stylesheets/modules/code.css
 a80e4a2193a25fe5e0c893233ffb51b8  design/standard/templates/tabs/exp_code.tpl
 0ff1e630232b026d06f535a2b01d1c1a  design/standard/templates/tabs/exp_code_header.tpl
@@ -139,8 +139,8 @@ c7a50d17b08d23b3ea5b3061423e875f  doc/images/view-scm-dark.webp
 0563da564cda93d73141f96ea26fbae7  doc/images/view-tokens-light.webp
 6d4aef246e76d1e79c7f45b7858dfb35  doc/images/workbench-dark.webp
 31ac53ebc6c039967536a6c34833dca1  doc/images/workbench-light.webp
-4c8c36f0920f2b4eed8e2f42cb973e25  extension.xml
-52724c821ab79acec40c4c53bec86c68  ezinfo.php
+e786551568b3ce08ea21cae93df63d99  extension.xml
+9aa3b89b0d85e97f084a3b94960c5afd  ezinfo.php
 cf688f0eaec0a5d2f8240fd895de4498  modules/visual/code.php
 c70920f09a96724f5d6247fb34989547  modules/visual/codeapi.php
 5603f1c9bc597ccc0365c5afb2812e30  modules/visual/codepreviewrender.php
@@ -148,7 +148,7 @@ efa1e65c763b51e5e1a0c09b65771615  modules/visual/codereauth.php
 a0c9025cc8d2ee3b3868e9e53f4be78e  modules/visual/kernel_view.php
 c17832b97e048079a377f29106c3bf9d  modules/visual/module.php
 722602a9b3153a355f564b4b360d0b2c  settings/admininterface.ini.append.php
-292855949ed8c6577331a4175ff0bf19  settings/code.ini.append.php
+9bdb260c27cdada37d7fdb9ecb32d5d3  settings/code.ini.append.php
 e32b2c2d4915d176a402cc59fb9cd684  settings/design.ini.append.php
 4485bde6ac86a09dab7c636a6bce9b1e  settings/exphelp.ini.append.php
 464e4dc4ca3d61baab54c5b34862e274  settings/module.ini.append.php
@@ -157,7 +157,7 @@ fbf03f600ff5a8f3171218cc7e60dc16  settings/upgrade.ini.append.php
 360dca38a93e69dca7452cb33020e4f5  share/db_schema.dba
 229bbd2e5a16b57e9c5cdd9e7028edc9  tests/phpunit/bootstrap.php
 0de4eec7dbc510b159de520b64f73e5d  tests/phpunit/phpunit.xml
-1940b1aab4e86d3867168bfe1ad13784  tests/phpunit/unit/expCodeAccessTest.php
+cf5090735ad08d9ad5e7991f17dbcc4b  tests/phpunit/unit/expCodeAccessTest.php
 b29566bd5334618f8915c65d7e84bf61  tests/phpunit/unit/expCodeChangesetTest.php
 19944e228831acaefea43edeaf6acc3a  tests/phpunit/unit/expCodeCollabTest.php
 d884c5dbbae042bba57cbb24c36205f3  tests/phpunit/unit/expCodeContributionsTest.php
